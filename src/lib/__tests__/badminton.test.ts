@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkAlerts,
+  getActiveStreak,
   getScoreCallout,
   isMatchWon,
   isSetWon,
@@ -156,5 +157,11 @@ describe('badminton BWF doubles engine', () => {
     expect(getScoreCallout(15, 14, 'B')).toBe('14 – 15');
     expect(getScoreCallout(15, 14, 'A')).toBe('15 – 14');
     expect(getScoreCallout(14, 14, 'B')).toBe('14 đều (14–14)');
+  });
+
+  it('computes active consecutive point streak from pointHistory', () => {
+    expect(getActiveStreak([])).toBeNull();
+    expect(getActiveStreak(['B', 'A', 'A', 'A'])).toEqual({ side: 'A', count: 3 });
+    expect(getActiveStreak(['A', 'B'])).toEqual({ side: 'B', count: 1 });
   });
 });

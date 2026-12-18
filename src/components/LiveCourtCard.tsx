@@ -1,20 +1,16 @@
-import React, { useRef, useState } from 'react';
-import type { CourtId } from '../types/tournament';
+import React, { useState } from 'react';
+import type { CourtId, Side } from '../types/tournament';
 import { useTournament } from '../context/TournamentContext';
-import { checkAlerts, getScoreCallout, replaySetState } from '../lib/badminton';
-import { gsap, prefersReducedMotion, useGSAP } from '../lib/motion';
+import { checkAlerts, getActiveStreak, getScoreCallout, replaySetState } from '../lib/badminton';
 import { formatMatchTimeRange } from '../lib/time';
 import { areDependenciesMet, resolveMatchRules, resolvePair, suggestNextRef } from '../lib/tournament';
+import { LiveCourt3DStage } from './LiveCourt3DStage';
 import { ModalSheet } from './ModalSheet';
 import { ShuttleIcon } from './ShuttleIcon';
 
 export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
   const { db } = useTournament();
   const [openModal, setOpenModal] = useState(false);
-
-  const cardRef = useRef<HTMLButtonElement>(null);
-  const scoreARef = useRef<HTMLDivElement>(null);
-  const scoreBRef = useRef<HTMLDivElement>(null);
 
   const court = db.courts[courtId];
   const match = court.currentMatchId ? db.matches[court.currentMatchId] : null;
@@ -23,34 +19,10 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
   const currentSet = match ? match.sets[match.currentSetIndex] ?? match.sets[0] : null;
   const scoreA = currentSet?.a ?? 0;
   const scoreB = currentSet?.b ?? 0;
-  const prevScoreRef = useRef({ a: scoreA, b: scoreB });
-
-  useGSAP(
-    () => {
-      const prev = prevScoreRef.current;
-      if (!prefersReducedMotion()) {
-        if (scoreA !== prev.a && scoreARef.current) {
-          gsap.fromTo(
-            scoreARef.current,
-            { scale: 1.18 },
-            { scale: 1, duration: 0.22, ease: 'power3.out', clearProps: 'transform' }
-          );
-        }
-        if (scoreB !== prev.b && scoreBRef.current) {
-          gsap.fromTo(
-            scoreBRef.current,
-            { scale: 1.18 },
-            { scale: 1, duration: 0.22, ease: 'power3.out', clearProps: 'transform' }
-          );
-        }
-      }
-      prevScoreRef.current = { a: scoreA, b: scoreB };
-    },
-    { scope: cardRef, dependencies: [scoreA, scoreB] }
-  );
+  const pointHistory = currentSet?.pointHistory ?? [];
 
   const replayed = currentSet?.initialServe
-    ? replaySetState(currentSet.initialServe, currentSet.pointHistory, currentSet.positionOverrides)
+    ? replaySetState(currentSet.initialServe, pointHistory, currentSet.positionOverrides)
     : null;
 
   const resA = match ? resolvePair(match.pairASource, db) : null;
@@ -63,7 +35,7 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
   const statusBadge = () => {
     if (court.screenState === 'in_progress') {
       return (
-        <span className="inline-flex items-center gap-1.5 bg-live-dark-bg text-live-dark-ink px-2.5 py-1 rounded-chip text-[11px] font-extrabold">
+        <span className="inline-flex items-center gap-1.5 bg-live-dark-bg text-live-dark-ink px-2.5 py-1 rounded-chip text-[11px] font-extrabold border border-live/30">
           <span className="size-2 rounded-full bg-live animate-live-dot" />
           Đang đấu
         </span>
@@ -92,34 +64,41 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
   };
 
   const alerts = match && rules ? checkAlerts(match, rules) : null;
-
-  const renderPairLines = (
-    pair: NonNullable<typeof resA>['pair'],
-    placeholder: string
-  ) => {
-    if (!pair) {
-      return <div className="text-[13.5px] font-extrabold text-ink-on-dark leading-snug">{placeholder}</div>;
-    }
-    return (
-      <div className="text-[14px] font-bold text-white leading-[1.25]">
-        <div className="truncate">{pair.players[0]}</div>
-        <div className="truncate">{pair.players[1]}</div>
-      </div>
-    );
-  };
-
   const depInfo = match ? areDependenciesMet(match, db) : null;
+
+  const leftSide: Side = match?.courtFlipped ? 'B' : 'A';
+  const rightSide: Side = match?.courtFlipped ? 'A' : 'B';
+
+  const leftPair = leftSide === 'A' ? resA : resB;
+  const rightPair = rightSide === 'A' ? resA : resB;
+  const scoreLeft = leftSide === 'A' ? scoreA : scoreB;
+  const scoreRight = rightSide === 'A' ? scoreA : scoreB;
+
+  const serverNameA =
+    replayed?.servingSide === 'A'
+      ? resA?.pair?.players[replayed.serverPlayerIdx] ?? null
+      : null;
+  const serverNameB =
+    replayed?.servingSide === 'B'
+      ? resB?.pair?.players[replayed.serverPlayerIdx] ?? null
+      : null;
+  const serverNameLeft = leftSide === 'A' ? serverNameA : serverNameB;
+  const serverNameRight = rightSide === 'A' ? serverNameA : serverNameB;
+
+  const streak = getActiveStreak(pointHistory);
+  const lastScoringSide: Side | null =
+    pointHistory.length > 0 ? pointHistory[pointHistory.length - 1] : null;
+  const pointTrigger = scoreA + scoreB;
 
   return (
     <>
       <button
-        ref={cardRef}
         type="button"
         onClick={() => match && setOpenModal(true)}
-        className="w-full text-left bg-navy-950 rounded-card p-3.5 text-white shadow-sm active:scale-[0.99] transition-transform"
+        className="w-full text-left bg-navy-950 rounded-card overflow-hidden border border-navy-700/80 text-white shadow-md active:scale-[0.99] transition-transform"
       >
-        {/* Top Row */}
-        <div className="flex items-center justify-between gap-2 pb-2.5">
+        {/* Top Bar */}
+        <div className="px-3.5 pt-3 pb-2.5 border-b border-white/8 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-display text-[19px] font-extrabold text-white leading-none">
               {court.name}
@@ -129,82 +108,55 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
                 Lượt 0{match.round}
               </span>
             )}
+            {alerts?.matchPointSide && court.screenState === 'in_progress' && (
+              <span className="px-1.5 py-0.5 rounded bg-gold text-navy-950 text-[10px] font-extrabold uppercase leading-none">
+                Match Pt
+              </span>
+            )}
+            {!alerts?.matchPointSide && alerts?.isDeuce && court.screenState === 'in_progress' && (
+              <span className="px-1.5 py-0.5 rounded bg-handoff-bg text-handoff-ink text-[10px] font-extrabold uppercase leading-none">
+                Hòa · Cách 2
+              </span>
+            )}
           </div>
           {statusBadge()}
         </div>
 
-        {/* Center Match Scoreboard */}
-        {match && resA && resB ? (
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-2">
-            {/* Side A */}
-            <div className="min-w-0 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                {renderPairLines(resA.pair, resA.placeholder)}
-                <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold">
-                  {replayed?.servingSide === 'A' ? (
-                    <span className="inline-flex items-center gap-1 text-live-dark-ink truncate">
-                      <ShuttleIcon className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{resA.pair?.players[replayed.serverPlayerIdx]}</span>
-                    </span>
-                  ) : (
-                    <span className="text-ink-on-dark-muted">
-                      {court.screenState === 'in_progress' ? 'Đỡ giao' : resA.pair?.id ?? 'Đội A'}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div
-                ref={scoreARef}
-                className="size-[46px] rounded-chip bg-navy-700 flex items-center justify-center shrink-0"
-              >
-                <span className="font-display text-[28px] font-extrabold tabular-nums text-white leading-none">
-                  {String(scoreA).padStart(2, '0')}
-                </span>
-              </div>
-            </div>
-
-            <div className="w-px h-10 bg-navy-600" />
-
-            {/* Side B */}
-            <div className="min-w-0 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                {renderPairLines(resB.pair, resB.placeholder)}
-                <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold">
-                  {replayed?.servingSide === 'B' ? (
-                    <span className="inline-flex items-center gap-1 text-live-dark-ink truncate">
-                      <ShuttleIcon className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{resB.pair?.players[replayed.serverPlayerIdx]}</span>
-                    </span>
-                  ) : (
-                    <span className="text-ink-on-dark-muted">
-                      {court.screenState === 'in_progress' ? 'Đỡ giao' : resB.pair?.id ?? 'Đội B'}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div
-                ref={scoreBRef}
-                className="size-[46px] rounded-chip bg-navy-700 flex items-center justify-center shrink-0"
-              >
-                <span className="font-display text-[28px] font-extrabold tabular-nums text-white leading-none">
-                  {String(scoreB).padStart(2, '0')}
-                </span>
-              </div>
-            </div>
-          </div>
+        {/* Center 3D Animated Stadium Court Stage */}
+        {match && leftPair && rightPair ? (
+          <LiveCourt3DStage
+            courtId={courtId}
+            screenState={court.screenState}
+            leftSide={leftSide}
+            rightSide={rightSide}
+            leftPair={leftPair}
+            rightPair={rightPair}
+            scoreLeft={scoreLeft}
+            scoreRight={scoreRight}
+            servingSide={replayed?.servingSide ?? null}
+            serverBox={replayed?.serverBox ?? null}
+            serverNameLeft={serverNameLeft}
+            serverNameRight={serverNameRight}
+            matchPointSide={alerts?.matchPointSide ?? null}
+            lastScoringSide={lastScoringSide}
+            pointTrigger={pointTrigger}
+          />
         ) : (
-          <div className="py-4 text-center text-[13px] text-ink-on-dark font-semibold">
+          <div className="py-10 px-4 text-center text-[13px] text-ink-on-dark font-semibold">
             {court.name} đã hoàn thành tất cả trận đấu!
           </div>
         )}
 
         {/* Footer */}
         {match && (
-          <div className="mt-2 pt-2.5 border-t border-navy-700 flex items-center justify-between gap-2 text-[11.5px] text-ink-on-dark">
+          <div className="px-3.5 py-2.5 border-t border-white/8 bg-navy-950/90 flex items-center justify-between gap-2 text-[11.5px] text-ink-on-dark">
             <span className="truncate">
               Trọng tài: <strong className="text-white">{refDisplay}</strong>
+              {streak && streak.count >= 3 && court.screenState === 'in_progress' && (
+                <span className="text-gold font-bold"> · Chuỗi +{streak.count} điểm</span>
+              )}
             </span>
-            <span className="shrink-0 text-[11px] font-semibold text-gold">Chạm xem chi tiết</span>
+            <span className="shrink-0 text-[11px] font-semibold text-gold">Chi tiết ›</span>
           </div>
         )}
       </button>

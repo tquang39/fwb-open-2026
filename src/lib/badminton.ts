@@ -237,3 +237,19 @@ export function getScoreCallout(a: number, b: number, servingSide: Side | null):
   }
   return `${first} – ${second}`;
 }
+
+/**
+ * Returns the current consecutive point streak from pointHistory.
+ */
+export function getActiveStreak(
+  pointHistory: Side[] = []
+): { side: Side; count: number } | null {
+  if (!pointHistory.length) return null;
+  const last = pointHistory[pointHistory.length - 1];
+  let count = 0;
+  for (let i = pointHistory.length - 1; i >= 0; i -= 1) {
+    if (pointHistory[i] === last) count += 1;
+    else break;
+  }
+  return { side: last, count };
+}
