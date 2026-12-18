@@ -28,7 +28,7 @@ export const BottomNav: React.FC = () => {
         role="tablist"
         aria-label="Điều hướng chính"
         data-glass-host=""
-        className="relative isolate mb-2.5 w-full max-w-[436px] md:max-w-[560px] rounded-[22px] bg-white border border-border p-1.5 flex items-center gap-1 shadow-[0_8px_24px_-4px_rgba(11,31,58,0.14)] pointer-events-auto"
+        className="relative isolate mb-2.5 w-full max-w-[436px] md:max-w-[560px] rounded-[24px] liquid-glass-dock p-1.5 flex items-center gap-1 pointer-events-auto"
       >
         <GlassLens value={activePath} />
 

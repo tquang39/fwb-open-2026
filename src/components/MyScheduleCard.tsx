@@ -91,7 +91,14 @@ export const MyScheduleCard: React.FC = () => {
 
   return (
     <>
-      <div className="w-full min-h-[56px] bg-surface border border-border rounded-card p-3 flex items-center gap-2.5">
+      <div
+        onPointerMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        }}
+        className="w-full min-h-[56px] liquid-glass-light liquid-specular rounded-card p-3 flex items-center gap-2.5 overflow-hidden"
+      >
         <button
           type="button"
           onClick={openPlayerPicker}

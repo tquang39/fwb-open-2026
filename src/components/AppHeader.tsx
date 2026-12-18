@@ -58,7 +58,7 @@ export const AppHeader: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 pt-safe bg-navy-950 shadow-sm select-none">
+    <header className="sticky top-0 z-30 pt-safe liquid-glass-header select-none">
       <div className="min-h-[64px] px-4 md:px-6 flex items-center gap-2.5 sm:gap-3">
         <button
           type="button"

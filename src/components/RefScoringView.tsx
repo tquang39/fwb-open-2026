@@ -26,6 +26,7 @@ import {
 import { Flip, gsap, prefersReducedMotion, useGSAP } from '../lib/motion';
 import { resolveMatchRules, resolvePair } from '../lib/tournament';
 import { ManualPositionModal } from './ManualPositionModal';
+import { GlassSlideToConfirm } from './liquid-glass';
 import { ModalSheet } from './ModalSheet';
 import { PocketRulesModal } from './PocketRulesModal';
 import { ServeSetupModal } from './ServeSetupModal';
@@ -421,23 +422,22 @@ export const RefScoringView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
         title="Xác nhận kết thúc trận?"
         subtitle={`Tỉ số hiện tại: ${currentSet.a}–${currentSet.b}. Hệ thống sẽ tự chuyển sang trạng thái bàn giao trận tiếp theo.`}
       >
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
-          <button
-            type="button"
-            onClick={() => setConfirmEnd(false)}
-            className="min-h-[44px] py-2.5 rounded-control border border-border text-[13px] font-bold text-ink-muted"
-          >
-            Chấm tiếp
-          </button>
-          <button
-            type="button"
-            onClick={async () => {
+        <div className="flex flex-col gap-2.5 pt-1">
+          <GlassSlideToConfirm
+            tone="danger"
+            label="Trượt để xác nhận kết thúc trận"
+            confirmedLabel="Đang kết thúc trận..."
+            onConfirm={async () => {
               setConfirmEnd(false);
               await finishMatch(courtId, match.id);
             }}
-            className="min-h-[44px] py-2.5 rounded-control bg-danger text-white text-[13px] font-extrabold"
+          />
+          <button
+            type="button"
+            onClick={() => setConfirmEnd(false)}
+            className="w-full min-h-[44px] py-2.5 rounded-control border border-border bg-white/60 text-[13px] font-bold text-ink-muted"
           >
-            Kết thúc trận
+            Chấm tiếp
           </button>
         </div>
       </ModalSheet>

@@ -2,6 +2,7 @@ import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from './components/AppHeader';
 import { BottomNav } from './components/BottomNav';
+import { LiquidGlassDefs } from './components/liquid-glass';
 import { MatchWinnerPopup } from './components/MatchWinnerPopup';
 import { PlayerIdentityModal } from './components/PlayerIdentityModal';
 import { PodiumReadyPushToast } from './components/PodiumReadyBanner';
@@ -39,7 +40,8 @@ const AppShell: React.FC = () => {
 
   return (
     <div className="min-h-dvh bg-border/50 flex justify-center">
-      <div className="w-full max-w-[460px] md:max-w-[860px] min-h-dvh bg-canvas flex flex-col relative shadow-sm">
+      <LiquidGlassDefs />
+      <div className="w-full max-w-[460px] md:max-w-[860px] min-h-dvh stadium-ambient-bg flex flex-col relative shadow-sm">
         <AppHeader />
 
         <main className="flex-1 pb-nav-safe">

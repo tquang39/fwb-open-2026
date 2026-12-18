@@ -3,7 +3,7 @@ import { useTournament } from '../context/TournamentContext';
 import { getPlayersFromPairs } from '../lib/seed';
 import { formatMatchTimeRange, formatOffsetTime } from '../lib/time';
 import { computeMatchRefPlan, resolvePair } from '../lib/tournament';
-import { GlassTabs } from './liquid-glass';
+import { GlassTabs, LiquidSurface } from './liquid-glass';
 
 const ROUNDS = [
   { round: 1, offsetMin: 6 },
@@ -71,7 +71,7 @@ export const MatchTimeline: React.FC = () => {
   };
 
   return (
-    <section className="bg-surface border border-border rounded-card p-3.5">
+    <LiquidSurface as="section" variant="light" interactive className="rounded-card p-3.5 overflow-hidden">
       <div className="flex items-center justify-between gap-2 mb-3">
         <h2 className="font-display text-[22px] font-extrabold text-ink leading-none">
           Lịch thi đấu
@@ -234,6 +234,6 @@ export const MatchTimeline: React.FC = () => {
           </div>
         )}
       </div>
-    </section>
+    </LiquidSurface>
   );
 };

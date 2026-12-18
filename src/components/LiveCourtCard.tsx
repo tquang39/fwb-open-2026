@@ -95,7 +95,12 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
       <button
         type="button"
         onClick={() => match && setOpenModal(true)}
-        className="w-full text-left bg-navy-950 rounded-card overflow-hidden border border-navy-700/80 text-white shadow-md active:scale-[0.99] transition-transform"
+        onPointerMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        }}
+        className="w-full text-left liquid-glass-dark liquid-specular liquid-chromatic-rim rounded-card overflow-hidden text-white active:scale-[0.99] transition-transform"
       >
         {/* Top Bar */}
         <div className="px-3.5 pt-3 pb-2.5 border-b border-white/8 flex items-center justify-between gap-2">
@@ -149,7 +154,7 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
 
         {/* Footer */}
         {match && (
-          <div className="px-3.5 py-2.5 border-t border-white/8 bg-navy-950/90 flex items-center justify-between gap-2 text-[11.5px] text-ink-on-dark">
+          <div className="px-3.5 py-2.5 border-t border-white/10 bg-navy-950/55 backdrop-blur-md flex items-center justify-between gap-2 text-[11.5px] text-ink-on-dark">
             <span className="truncate">
               Trọng tài: <strong className="text-white">{refDisplay}</strong>
               {streak && streak.count >= 3 && court.screenState === 'in_progress' && (

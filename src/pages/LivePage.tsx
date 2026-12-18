@@ -1,6 +1,7 @@
 import React from 'react';
 import { HandoffBanner } from '../components/HandoffBanner';
 import { LiveCourtCard } from '../components/LiveCourtCard';
+import { LiquidSurface } from '../components/liquid-glass';
 import { MatchTimeline } from '../components/MatchTimeline';
 import { MyScheduleCard } from '../components/MyScheduleCard';
 import { PodiumReadyHomeCard } from '../components/PodiumReadyBanner';
@@ -17,7 +18,13 @@ export const LivePage: React.FC = () => {
   return (
     <div className="px-4 md:px-6 py-3.5 flex flex-col gap-3.5">
       {/* Hero Banner */}
-      <section className="relative bg-navy-950 rounded-card px-4 py-4 text-white overflow-hidden">
+      <LiquidSurface
+        as="section"
+        variant="dark"
+        interactive
+        chromaticRim
+        className="relative rounded-card px-4 py-4 text-white overflow-hidden"
+      >
         <HeroCourtLinesSvg className="absolute right-[-10px] top-[-6px] w-[155px] h-[126px] opacity-90 pointer-events-none" />
         <div className="relative z-10 flex flex-col gap-1">
           <div className="flex items-center gap-2">
@@ -31,7 +38,7 @@ export const LivePage: React.FC = () => {
             Chủ Nhật, 20.12.2026 · {db.courts['1'].name} &amp; {db.courts['2'].name} · 14 người chơi (7 cặp)
           </p>
         </div>
-      </section>
+      </LiquidSurface>
 
       {/* Championship Story Card Banner (shown once all podium matches finish) */}
       <PodiumReadyHomeCard />

@@ -80,17 +80,23 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
         ref={backdropRef}
         onClick={onClose}
         aria-hidden="true"
-        className="fixed inset-0 bg-navy-950/75 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-navy-950/55 backdrop-blur-md"
       />
       <div
         ref={panelRef}
         onClick={(e) => e.stopPropagation()}
-        className={`relative z-10 w-full ${maxWidthClass} rounded-t-sheet sm:rounded-sheet p-4 pb-safe max-h-[90dvh] overflow-y-auto shadow-xl ${
+        className={`relative z-10 w-full ${maxWidthClass} rounded-t-sheet sm:rounded-sheet p-4 pb-safe max-h-[90dvh] overflow-y-auto shadow-2xl ${
           dark
-            ? 'bg-navy-950 text-white border border-navy-700'
-            : 'bg-surface text-ink'
+            ? 'liquid-glass-dark text-white'
+            : 'liquid-glass-light text-ink'
         }`}
       >
+        <div
+          aria-hidden="true"
+          className={`w-10 h-1 rounded-full mx-auto mb-3 sm:hidden ${
+            dark ? 'bg-white/25' : 'bg-navy-950/15'
+          }`}
+        />
         <div className="pb-4">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div className="min-w-0">
