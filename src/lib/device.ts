@@ -3,7 +3,10 @@ import type { Match } from '../types/tournament';
 const DEVICE_ID_KEY = 'fwb_device_id';
 const DEVICE_LABEL_KEY = 'fwb_device_label';
 const MY_PLAYER_KEY = 'fwb_my_player';
+const DEVICE_MODE_KEY = 'fwb_device_mode';
 const PENDING_MATCH_PREFIX = 'fwb_pending_match_';
+
+export type DeviceMode = 'unset' | 'player' | 'spectator' | 'referee_kiosk';
 
 function generateUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -56,6 +59,27 @@ export function setMyPlayer(name: string | null): void {
     window.localStorage.setItem(MY_PLAYER_KEY, name);
   } else {
     window.localStorage.removeItem(MY_PLAYER_KEY);
+  }
+}
+
+export function getDeviceMode(): DeviceMode {
+  if (typeof window === 'undefined') return 'unset';
+  const raw = window.localStorage.getItem(DEVICE_MODE_KEY);
+  if (raw === 'player' || raw === 'spectator' || raw === 'referee_kiosk') {
+    return raw;
+  }
+  if (getMyPlayer()) {
+    return 'player';
+  }
+  return 'unset';
+}
+
+export function setDeviceMode(mode: DeviceMode): void {
+  if (typeof window === 'undefined') return;
+  if (mode === 'unset') {
+    window.localStorage.removeItem(DEVICE_MODE_KEY);
+  } else {
+    window.localStorage.setItem(DEVICE_MODE_KEY, mode);
   }
 }
 

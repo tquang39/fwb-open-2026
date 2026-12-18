@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from './components/AppHeader';
 import { BottomNav } from './components/BottomNav';
+import { PlayerIdentityModal } from './components/PlayerIdentityModal';
 import { TournamentProvider, useTournament } from './context/TournamentContext';
 import { BracketPage } from './pages/BracketPage';
 import { LivePage } from './pages/LivePage';
@@ -53,6 +54,7 @@ const AppShell: React.FC = () => {
         </main>
 
         <BottomNav />
+        <PlayerIdentityModal />
       </div>
     </div>
   );

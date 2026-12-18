@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { onValue, ref } from 'firebase/database';
 import type { CourtId, TournamentDB } from '../types/tournament';
 import {
@@ -8,8 +8,11 @@ import {
   readDemoDB,
 } from '../lib/courtActions';
 import {
+  type DeviceMode,
   getDeviceId,
+  getDeviceMode as readStoredDeviceMode,
   getMyPlayer as readStoredMyPlayer,
+  setDeviceMode as writeStoredDeviceMode,
   setMyPlayer as writeStoredMyPlayer,
 } from '../lib/device';
 import { db as firebaseDb, isFirebaseConfigured } from '../lib/firebase';
@@ -24,6 +27,12 @@ interface TournamentContextValue {
   heldCourtId: CourtId | null;
   myPlayer: string | null;
   setMyPlayer: (name: string | null) => void;
+  deviceMode: DeviceMode;
+  setDeviceMode: (mode: DeviceMode) => void;
+  isRefereeKiosk: boolean;
+  playerPickerOpen: boolean;
+  openPlayerPicker: () => void;
+  closePlayerPicker: () => void;
 }
 
 const TournamentContext = createContext<TournamentContextValue | null>(null);
@@ -35,14 +44,38 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
   const [isConnected, setIsConnected] = useState<boolean>(true);
   const [myPlayer, setMyPlayerState] = useState<string | null>(() => readStoredMyPlayer());
+  const [deviceMode, setDeviceModeState] = useState<DeviceMode>(() => readStoredDeviceMode());
+  const [playerPickerOpen, setPlayerPickerOpen] = useState<boolean>(false);
   const deviceId = useMemo(() => getDeviceId(), []);
   const latestDbRef = React.useRef<TournamentDB>(data);
   latestDbRef.current = data;
 
-  const setMyPlayer = (name: string | null) => {
-    writeStoredMyPlayer(name);
-    setMyPlayerState(name);
-  };
+  const setMyPlayer = useCallback(
+    (name: string | null) => {
+      writeStoredMyPlayer(name);
+      setMyPlayerState(name);
+      if (name) {
+        writeStoredDeviceMode('player');
+        setDeviceModeState('player');
+      } else if (deviceMode === 'player') {
+        writeStoredDeviceMode('spectator');
+        setDeviceModeState('spectator');
+      }
+    },
+    [deviceMode]
+  );
+
+  const setDeviceMode = useCallback((mode: DeviceMode) => {
+    writeStoredDeviceMode(mode);
+    setDeviceModeState(mode);
+    if (mode === 'referee_kiosk' || mode === 'spectator') {
+      writeStoredMyPlayer(null);
+      setMyPlayerState(null);
+    }
+  }, []);
+
+  const openPlayerPicker = useCallback(() => setPlayerPickerOpen(true), []);
+  const closePlayerPicker = useCallback(() => setPlayerPickerOpen(false), []);
 
   useEffect(() => {
     if (!isFirebaseConfigured || !firebaseDb) {
@@ -111,6 +144,8 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return null;
   }, [data.courts, deviceId]);
 
+  const isRefereeKiosk = deviceMode === 'referee_kiosk' || heldCourtId !== null;
+
   const value = useMemo<TournamentContextValue>(
     () => ({
       db: data,
@@ -121,8 +156,28 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       heldCourtId,
       myPlayer,
       setMyPlayer,
+      deviceMode,
+      setDeviceMode,
+      isRefereeKiosk,
+      playerPickerOpen,
+      openPlayerPicker,
+      closePlayerPicker,
     }),
-    [data, loading, isConnected, deviceId, heldCourtId, myPlayer]
+    [
+      data,
+      loading,
+      isConnected,
+      deviceId,
+      heldCourtId,
+      myPlayer,
+      setMyPlayer,
+      deviceMode,
+      setDeviceMode,
+      isRefereeKiosk,
+      playerPickerOpen,
+      openPlayerPicker,
+      closePlayerPicker,
+    ]
   );
 
   return <TournamentContext.Provider value={value}>{children}</TournamentContext.Provider>;

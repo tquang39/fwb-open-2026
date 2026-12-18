@@ -1,16 +1,25 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import type { GroupId } from '../types/tournament';
 import { useTournament } from '../context/TournamentContext';
+import { getPlayersFromPairs } from '../lib/seed';
 import { computeStandings, formatPairPlayers } from '../lib/tournament';
 
 export const StandingsTable: React.FC<{ group: GroupId }> = ({ group }) => {
-  const { db } = useTournament();
+  const { db, myPlayer } = useTournament();
   const result = computeStandings(
     group,
     db.matches,
     db.pairs,
     db.tournament.manualGroupOrder?.[group] ?? null
+  );
+
+  const myPairId = useMemo(
+    () =>
+      myPlayer
+        ? getPlayersFromPairs(db.pairs).find((p) => p.name === myPlayer)?.pairId ?? null
+        : null,
+    [db.pairs, myPlayer]
   );
 
   return (
@@ -54,6 +63,7 @@ export const StandingsTable: React.FC<{ group: GroupId }> = ({ group }) => {
       <div className="divide-y divide-border-subtle">
         {result.rows.map((row, index) => {
           const rank = index + 1;
+          const isMyPair = row.pairId === myPairId;
           const diffStr =
             row.pointDiff > 0 ? `+${row.pointDiff}` : String(row.pointDiff);
           const diffColor =
@@ -66,7 +76,9 @@ export const StandingsTable: React.FC<{ group: GroupId }> = ({ group }) => {
           return (
             <div
               key={row.pairId}
-              className="grid grid-cols-[1fr_44px_54px_62px] gap-1 px-3.5 py-2.5 items-center text-[12.5px]"
+              className={`grid grid-cols-[1fr_44px_54px_62px] gap-1 px-3.5 py-2.5 items-center text-[12.5px] ${
+                isMyPair ? 'bg-gold-bg/75' : ''
+              }`}
             >
               <div className="min-w-0 flex items-center gap-2">
                 <span
@@ -80,10 +92,15 @@ export const StandingsTable: React.FC<{ group: GroupId }> = ({ group }) => {
                 >
                   {rank}
                 </span>
-                <div className="min-w-0">
-                  <div className="font-bold text-ink truncate">
+                <div className="min-w-0 flex items-center gap-1.5">
+                  <span className="font-bold text-ink truncate">
                     {formatPairPlayers(row.pair)}
-                  </div>
+                  </span>
+                  {isMyPair && (
+                    <span className="px-1.5 py-0.5 rounded bg-navy-950 text-gold text-[10px] font-extrabold shrink-0 leading-none">
+                      Bạn
+                    </span>
+                  )}
                 </div>
               </div>
               <span className="text-center font-extrabold text-ink tabular-nums">

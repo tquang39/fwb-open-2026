@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTournament } from '../context/TournamentContext';
-import { resolvePair } from '../lib/tournament';
+import { getPlayersFromPairs } from '../lib/seed';
+import { computeMatchRefPlan, resolvePair } from '../lib/tournament';
 
 const TOP_CUP_MATCHES = [
   { id: 'm10', shortTitle: 'BK1', isFinal: false },
@@ -23,7 +24,17 @@ const PLACEMENT_MATCHES = [
 ];
 
 export const BracketVertical: React.FC = () => {
-  const { db } = useTournament();
+  const { db, myPlayer } = useTournament();
+
+  const myPairId = useMemo(
+    () =>
+      myPlayer
+        ? getPlayersFromPairs(db.pairs).find((p) => p.name === myPlayer)?.pairId ?? null
+        : null,
+    [db.pairs, myPlayer]
+  );
+
+  const refPlan = useMemo(() => computeMatchRefPlan(db), [db]);
 
   const renderMatchRow = (
     id: string,
@@ -38,6 +49,11 @@ export const BracketVertical: React.FC = () => {
     const isFinished = match.status === 'finished';
     const isLive = match.status === 'in_progress';
     const scoreStr = match.sets.map((s) => `${s.a}–${s.b}`).join(', ');
+    const assignedRef = match.actualMainRef ?? refPlan[match.id] ?? null;
+
+    const isMyPlay =
+      Boolean(myPairId) && (resA.pair?.id === myPairId || resB.pair?.id === myPairId);
+    const isMyRef = Boolean(myPlayer) && assignedRef === myPlayer;
 
     return (
       <div key={id} className="relative">
@@ -55,7 +71,7 @@ export const BracketVertical: React.FC = () => {
               : isLive
               ? 'bg-live-mint border border-live/60'
               : 'bg-surface-subtle border border-border-subtle'
-          }`}
+          } ${isMyPlay || isMyRef ? 'ring-1 ring-gold/75' : ''}`}
         >
           <div className="flex items-start gap-2 min-w-0">
             <span
@@ -70,10 +86,20 @@ export const BracketVertical: React.FC = () => {
               }`}
             />
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-[12.5px] font-extrabold text-ink">
                   {shortTitle}
                 </span>
+                {isMyPlay && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-gold-chip text-gold-ink text-[10px] font-extrabold border border-gold-border leading-none">
+                    Trận của bạn
+                  </span>
+                )}
+                {isMyRef && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-handoff-bg text-handoff-ink text-[10px] font-extrabold leading-none">
+                    Bạn cầm máy
+                  </span>
+                )}
                 <span className="text-[12px] font-semibold text-ink-muted truncate">
                   <strong
                     className={

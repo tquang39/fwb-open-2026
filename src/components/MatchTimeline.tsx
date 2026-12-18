@@ -41,6 +41,22 @@ export const MatchTimeline: React.FC = () => {
 
   const refPlan = useMemo(() => computeMatchRefPlan(db), [db]);
 
+  const myRoundsSet = useMemo(() => {
+    const set = new Set<number>();
+    if (!myPairId && !myPlayer) return set;
+    for (const m of allMatches) {
+      const resA = resolvePair(m.pairASource, db);
+      const resB = resolvePair(m.pairBSource, db);
+      const assignedRef = m.actualMainRef ?? refPlan[m.id] ?? null;
+      const plays = Boolean(myPairId) && (resA.pair?.id === myPairId || resB.pair?.id === myPairId);
+      const refs = Boolean(myPlayer) && assignedRef === myPlayer;
+      if (plays || refs) {
+        set.add(m.round);
+      }
+    }
+    return set;
+  }, [allMatches, db, myPairId, myPlayer, refPlan]);
+
   const visibleMatches = useMemo(() => {
     if (showAll) return allMatches;
     return allMatches.filter((m) => m.round === effectiveRound);
@@ -83,6 +99,7 @@ export const MatchTimeline: React.FC = () => {
           const st = getRoundStatus(round);
           const isSelected = !showAll && effectiveRound === round;
           const timeStr = formatOffsetTime(db.tournament.startTime, offsetMin);
+          const hasMine = myRoundsSet.has(round);
 
           return (
             <button
@@ -92,12 +109,18 @@ export const MatchTimeline: React.FC = () => {
                 setShowAll(false);
                 setSelectedRound(round);
               }}
-              className={`min-h-[52px] rounded-chip py-2 px-1 flex flex-col items-center justify-center transition-colors ${
+              className={`relative min-h-[52px] rounded-chip py-2 px-1 flex flex-col items-center justify-center transition-colors ${
                 isSelected
                   ? 'bg-navy-950 text-white'
                   : 'bg-surface-subtle text-ink hover:bg-surface-tint'
               }`}
             >
+              {hasMine && (
+                <span
+                  aria-label="Có trận hoặc lượt trọng tài của bạn"
+                  className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-gold"
+                />
+              )}
               <span className="font-display text-[17px] font-extrabold tabular-nums leading-none">
                 0{round}
               </span>
@@ -130,10 +153,11 @@ export const MatchTimeline: React.FC = () => {
           const assignedRef = m.actualMainRef ?? refPlan[m.id] ?? null;
           const isFinished = m.status === 'finished';
           const isLive = m.status === 'in_progress';
-          const isMine =
-            (Boolean(myPairId) &&
-              (resA.pair?.id === myPairId || resB.pair?.id === myPairId)) ||
-            (Boolean(myPlayer) && assignedRef === myPlayer);
+          const isMyPlay =
+            Boolean(myPairId) &&
+            (resA.pair?.id === myPairId || resB.pair?.id === myPairId);
+          const isMyRef = Boolean(myPlayer) && assignedRef === myPlayer;
+          const isMine = isMyPlay || isMyRef;
 
           const scoreSummary = m.sets.map((s) => `${s.a}–${s.b}`).join(', ');
           const refLabel = assignedRef ?? 'Tổ trọng tài (chờ chốt cặp)';
@@ -184,13 +208,20 @@ export const MatchTimeline: React.FC = () => {
                 )}
               </div>
 
-              <div className="mt-1 flex items-center justify-between text-[11.5px] text-ink-muted">
+              <div className="mt-1 flex items-center justify-between gap-2 text-[11.5px] text-ink-muted">
                 <span className="truncate">Trọng tài: {refLabel}</span>
-                {isMine && (
-                  <span className="shrink-0 text-[11px] font-extrabold text-gold-ink">
-                    ★ Của tôi
-                  </span>
-                )}
+                <div className="flex items-center gap-1 shrink-0">
+                  {isMyPlay && (
+                    <span className="px-2 py-0.5 rounded-full bg-gold-chip text-gold-ink text-[10.5px] font-extrabold">
+                      ★ Trận của bạn
+                    </span>
+                  )}
+                  {isMyRef && (
+                    <span className="px-2 py-0.5 rounded-full bg-handoff-bg text-handoff-ink text-[10.5px] font-extrabold">
+                      Bạn cầm máy
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           );
