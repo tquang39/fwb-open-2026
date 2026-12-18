@@ -198,7 +198,7 @@
 }
 
 .liquid-glass-dark {
-  background: linear-gradient(145deg, rgba(16, 42, 76, 0.86) 0%, rgba(11, 31, 58, 0.76) 100%);
+  background: linear-gradient(145deg, rgba(13, 35, 66, 0.95) 0%, rgba(9, 25, 48, 0.92) 100%);
   backdrop-filter: blur(20px) saturate(170%);
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   border: 1px solid rgba(255, 255, 255, 0.16);

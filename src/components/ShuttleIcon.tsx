@@ -43,7 +43,7 @@ export const HeroCourtLinesSvg: React.FC<{ className?: string }> = ({ className 
     className={className}
     aria-hidden="true"
   >
-    <g transform="rotate(-22 80 65)" stroke="#354E6B" strokeWidth="1.5">
+    <g transform="rotate(-22 80 65)" stroke="#48688C" strokeWidth="1.5">
       <rect x="20" y="10" width="120" height="100" rx="2" />
       <line x1="34" y1="10" x2="34" y2="110" />
       <line x1="126" y1="10" x2="126" y2="110" />
