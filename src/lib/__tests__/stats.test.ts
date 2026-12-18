@@ -19,7 +19,7 @@ describe('fun stats computation', () => {
     expect(stats.mostThrillingMatch?.matchId).toBe('m1');
     expect(stats.mostThrillingMatch?.tieCount).toBe(3);
     expect(stats.longestStreak?.streak).toBe(3);
-    expect(stats.longestStreak?.pairName).toContain('Trần Vân');
+    expect(stats.longestStreak?.pairName).toContain('Vân');
     expect(stats.topScoringPair?.pairId).toBe('A1');
     expect(stats.topScoringPair?.totalPoints).toBe(5);
   });

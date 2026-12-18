@@ -55,13 +55,13 @@ describe('7-pair / 15-match tournament logic, 6-referee fixed pool, lateMode & t
     // Shuffle pairs to simulate Sunday live draw and ensure 6 distinct-pair pool remains optimal
     const shuffledDb = createFreshSeedData();
     shuffledDb.pairs = {
-      A1: { id: 'A1', group: 'A', players: ['Đỗ Huyền', 'Long Nguyễn'] },
-      A2: { id: 'A2', group: 'A', players: ['Bình', 'Phạm Đức Lưu'] },
-      A3: { id: 'A3', group: 'A', players: ['Nguyễn Thương', 'Tuấn Anh'] },
-      A4: { id: 'A4', group: 'A', players: ['Trần Vân', 'Hiếu'] },
-      B1: { id: 'B1', group: 'B', players: ['Oanh Lê', 'Thắng Nguyễn'] },
-      B2: { id: 'B2', group: 'B', players: ['Ngânn', 'Quang Tùng'] },
-      B3: { id: 'B3', group: 'B', players: ['Quế Hoài', 'Đặng Hoàng Đức'] },
+      A1: { id: 'A1', group: 'A', players: ['Huyền', 'Long'] },
+      A2: { id: 'A2', group: 'A', players: ['Bình', 'Lưu'] },
+      A3: { id: 'A3', group: 'A', players: ['Thương', 'Tuấn Anh'] },
+      A4: { id: 'A4', group: 'A', players: ['Vân', 'Hiếu'] },
+      B1: { id: 'B1', group: 'B', players: ['Oanh', 'Thắng'] },
+      B2: { id: 'B2', group: 'B', players: ['Ngân', 'Tùng'] },
+      B3: { id: 'B3', group: 'B', players: ['Hoài', 'Đức'] },
     };
     const afterDraw = validateRefereePool(DEFAULT_REFEREE_POOL, shuffledDb);
     expect(afterDraw.status).toBe('optimal');
@@ -74,7 +74,7 @@ describe('7-pair / 15-match tournament logic, 6-referee fixed pool, lateMode & t
     expect(warning.guaranteedAllPlayoffs).toBe(false);
 
     // Too few referees -> insufficient in group rounds
-    const badPool = ['Hiếu', 'Thắng Nguyễn'];
+    const badPool = ['Hiếu', 'Thắng'];
     const insufficient = validateRefereePool(badPool, db);
     expect(insufficient.status).toBe('insufficient');
     expect(insufficient.uncoveredGroupRounds.length).toBeGreaterThan(0);
