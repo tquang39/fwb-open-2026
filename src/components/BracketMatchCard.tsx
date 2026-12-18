@@ -108,18 +108,18 @@ export const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
     <button
       type="button"
       onClick={() => onSelect(match.id)}
-      className={`w-full text-left rounded-control overflow-hidden transition-all active:scale-[0.99] hover:border-navy-600/50 ${
+      className={`w-full text-left rounded-control overflow-hidden transition-all active:scale-[0.99] ${
         isFinal
-          ? 'bg-gradient-to-b from-gold-bg to-gold-chip/65 border border-gold'
+          ? 'glass-gold'
           : isLive
-          ? 'bg-surface border-2 border-live shadow-sm'
-          : 'bg-surface border border-border shadow-2xs'
+          ? 'bg-white/90 backdrop-blur-md border-2 border-live shadow-sm'
+          : 'glass-surface-subtle hover:bg-white/78'
       } ${isMyPlay || isMyRef ? 'ring-2 ring-gold/75' : ''}`}
     >
       {/* Mini Header */}
       <div
         className={`px-2.5 py-1.5 border-b flex items-center justify-between gap-1.5 ${
-          isFinal ? 'border-gold-border/70 bg-gold-bg/60' : 'border-border-subtle bg-surface-subtle/60'
+          isFinal ? 'border-gold-border/70 bg-white/40' : 'border-white/60 bg-white/40'
         }`}
       >
         <div className="min-w-0 flex items-center gap-1">

@@ -70,7 +70,7 @@ export const MatchTimeline: React.FC = () => {
   };
 
   return (
-    <section className="bg-surface border border-border rounded-card p-3.5">
+    <section className="glass-surface rounded-card p-3.5">
       <div className="flex items-center justify-between gap-2 mb-3">
         <h2 className="font-display text-[22px] font-extrabold text-ink leading-none">
           Lịch thi đấu
@@ -81,8 +81,8 @@ export const MatchTimeline: React.FC = () => {
             onClick={() => setShowAll((prev) => !prev)}
             className={`min-h-[38px] px-3 py-1 rounded-full text-[11.5px] font-extrabold transition-colors ${
               showAll
-                ? 'bg-navy-950 text-white'
-                : 'bg-surface-tint text-ink'
+                ? 'bg-navy-950 text-white shadow-sm'
+                : 'glass-surface-subtle text-ink hover:bg-white/80'
             }`}
           >
             {showAll ? 'Theo lượt' : 'Xem 8 lượt'}
@@ -111,8 +111,8 @@ export const MatchTimeline: React.FC = () => {
               }}
               className={`relative min-h-[52px] rounded-chip py-2 px-1 flex flex-col items-center justify-center transition-colors ${
                 isSelected
-                  ? 'bg-navy-950 text-white'
-                  : 'bg-surface-subtle text-ink hover:bg-surface-tint'
+                  ? 'bg-navy-950/92 text-white shadow-[0_6px_14px_rgba(11,31,58,0.22),inset_0_1px_0_rgba(255,255,255,0.2)]'
+                  : 'glass-surface-subtle text-ink hover:bg-white/80'
               }`}
             >
               {hasMine && (
@@ -165,14 +165,14 @@ export const MatchTimeline: React.FC = () => {
           return (
             <div
               key={m.id}
-              className={`rounded-control border p-3 transition-opacity ${
+              className={`rounded-control p-3 transition-opacity ${
                 isFinished
-                  ? 'bg-surface-subtle border-border opacity-75'
+                  ? 'glass-surface-subtle opacity-75'
                   : isLive
-                  ? 'bg-live-mint/40 border-live/50'
+                  ? 'bg-live-mint/70 backdrop-blur-md border border-live/55 shadow-xs'
                   : isMine
-                  ? 'bg-gold-bg border-gold-border'
-                  : 'bg-surface border-border'
+                  ? 'glass-gold'
+                  : 'glass-surface-subtle'
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-ink-muted">

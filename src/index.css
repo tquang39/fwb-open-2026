@@ -8,7 +8,7 @@
   --color-navy-700: #1c3b5f;
   --color-navy-600: #354e6b;
 
-  --color-canvas: #f0f4f8;
+  --color-canvas: #eef4fc;
   --color-surface: #ffffff;
   --color-surface-subtle: #f5f8fb;
   --color-surface-tint: #e9f0f8;
@@ -43,11 +43,11 @@
   --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Barlow Condensed', 'Be Vietnam Pro', sans-serif;
 
-  /* 4-Tier Radius System */
-  --radius-chip: 8px;
-  --radius-control: 12px;
-  --radius-card: 16px;
-  --radius-sheet: 20px;
+  /* 4-Tier Liquid Radius System */
+  --radius-chip: 10px;
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-sheet: 26px;
 }
 
 @layer base {
@@ -110,7 +110,183 @@
 }
 
 .pb-nav-safe {
-  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* =========================================================
+   Sport Liquid Glass Material System
+   ========================================================= */
+.liquid-canvas {
+  background-color: #e7effb;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(125, 195, 255, 0.34), transparent 44%),
+    radial-gradient(circle at 88% 16%, rgba(52, 211, 153, 0.22), transparent 42%),
+    radial-gradient(circle at 18% 66%, rgba(250, 204, 21, 0.16), transparent 46%),
+    radial-gradient(circle at 84% 82%, rgba(96, 165, 250, 0.24), transparent 44%);
+  background-attachment: fixed;
+}
+
+.glass-surface {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(244, 249, 255, 0.64) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 12px 30px -12px rgba(11, 31, 58, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(11, 31, 58, 0.05);
+}
+
+.glass-surface-subtle {
+  background: rgba(255, 255, 255, 0.58);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+.glass-dark {
+  background: linear-gradient(
+    152deg,
+    rgba(11, 31, 58, 0.88) 0%,
+    rgba(18, 46, 84, 0.78) 54%,
+    rgba(9, 25, 48, 0.94) 100%
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 16px 36px -12px rgba(6, 18, 36, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+}
+
+.glass-dark-tile {
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.glass-header {
+  background: linear-gradient(
+    180deg,
+    rgba(11, 31, 58, 0.86) 0%,
+    rgba(14, 38, 70, 0.76) 100%
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 8px 24px -8px rgba(11, 31, 58, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.80) 0%,
+    rgba(241, 247, 255, 0.68) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(210%);
+  backdrop-filter: blur(28px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 14px 36px -6px rgba(11, 31, 58, 0.18),
+    0 2px 8px -2px rgba(11, 31, 58, 0.08),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(11, 31, 58, 0.06);
+}
+
+.glass-amber {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 244, 218, 0.88) 0%,
+    rgba(255, 234, 192, 0.72) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  backdrop-filter: blur(20px) saturate(185%);
+  box-shadow:
+    0 10px 26px -8px rgba(245, 158, 11, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+.glass-gold {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 251, 236, 0.90) 0%,
+    rgba(254, 240, 195, 0.72) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  backdrop-filter: blur(20px) saturate(185%);
+  border: 1px solid rgba(212, 175, 55, 0.56);
+  box-shadow:
+    0 10px 26px -8px rgba(212, 175, 55, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.glass-sheet {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(244, 249, 255, 0.84) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+  backdrop-filter: blur(28px) saturate(195%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 20px 50px -12px rgba(11, 31, 58, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1);
+}
+
+.glass-sheet-dark {
+  background: linear-gradient(
+    165deg,
+    rgba(13, 35, 66, 0.92) 0%,
+    rgba(10, 26, 50, 0.88) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    0 20px 50px -12px rgba(4, 12, 26, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface,
+  .glass-surface-subtle,
+  .glass-dock,
+  .glass-sheet {
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass-dark,
+  .glass-header,
+  .glass-sheet-dark {
+    background: #0b1f3a;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass-amber {
+    background: #ffedcc;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass-gold {
+    background: #fffae9;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* GPU-composited Handoff Alert Pulse (transform + opacity only) */

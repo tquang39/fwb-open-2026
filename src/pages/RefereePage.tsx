@@ -41,7 +41,7 @@ export const RefereePage: React.FC = () => {
     }
     return (
       <div className="px-4 md:px-6 py-6 flex flex-col gap-4">
-        <div className="bg-navy-950 text-white rounded-card p-5 text-center">
+        <div className="glass-dark text-white rounded-card p-5 text-center">
           <CheckCircle2 className="w-10 h-10 text-gold mx-auto mb-2.5" />
           <h2 className="font-display text-[26px] font-extrabold">{court.name} đã hoàn thành!</h2>
           <p className="text-[13px] text-ink-on-dark mt-1">
@@ -110,10 +110,10 @@ export const RefereePage: React.FC = () => {
                 setSelectedCourt(id);
                 setErrorMsg(null);
               }}
-              className={`min-h-[96px] p-3.5 rounded-card border text-left transition-colors ${
+              className={`min-h-[96px] p-3.5 rounded-card text-left transition-all ${
                 active
-                  ? 'bg-navy-950 border-navy-950 text-white'
-                  : 'bg-surface border-border text-ink'
+                  ? 'glass-dark text-white'
+                  : 'glass-surface text-ink hover:bg-white/90'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
@@ -155,7 +155,7 @@ export const RefereePage: React.FC = () => {
 
       {/* Read-only notice if locked by other */}
       {isLockedByOther ? (
-        <div className="bg-handoff-bg border border-handoff/40 rounded-card p-4 text-handoff-ink">
+        <div className="glass-amber border border-handoff/45 rounded-card p-4 text-handoff-ink">
           <div className="flex items-center gap-2 font-extrabold text-[14px]">
             <Lock className="w-4 h-4 shrink-0" />
             <span>{targetCourt.name} đang được giữ bởi máy khác</span>
@@ -167,7 +167,7 @@ export const RefereePage: React.FC = () => {
       ) : (
         <form
           onSubmit={handleClaim}
-          className="bg-surface border border-border rounded-card p-4 flex flex-col gap-3"
+          className="glass-surface rounded-card p-4 flex flex-col gap-3"
         >
           <div>
             <label
@@ -186,7 +186,7 @@ export const RefereePage: React.FC = () => {
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value)}
                 placeholder="Nhập mã 4 số..."
-                className="w-full min-h-[48px] pl-10 pr-4 py-3 rounded-control bg-surface-subtle border border-border text-[18px] font-extrabold tracking-[4px] text-ink"
+                className="w-full min-h-[48px] pl-10 pr-4 py-3 rounded-control bg-white/70 border border-white/85 text-[18px] font-extrabold tracking-[4px] text-ink shadow-inner"
               />
             </div>
           </div>
@@ -204,7 +204,7 @@ export const RefereePage: React.FC = () => {
               value={labelInput}
               onChange={(e) => setLabelInput(e.target.value)}
               placeholder="VD: iPhone Sân 7"
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-control bg-surface-subtle border border-border text-[13.5px] font-semibold text-ink"
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-control bg-white/70 border border-white/85 text-[13.5px] font-semibold text-ink shadow-inner"
             />
           </div>
 

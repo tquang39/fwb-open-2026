@@ -35,7 +35,7 @@ export const AppHeader: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 pt-safe bg-navy-950 shadow-sm select-none">
+    <header className="sticky top-0 z-30 pt-safe glass-header select-none">
       <div className="min-h-[64px] px-4 md:px-6 flex items-center gap-2.5 sm:gap-3">
         <button
           type="button"
@@ -96,12 +96,12 @@ export const AppHeader: React.FC = () => {
                 ? 'Chế độ máy trọng tài — chạm để đổi'
                 : 'Chọn tên của bạn'
             }
-            className={`min-h-[36px] px-2.5 py-1 rounded-full border text-[11.5px] font-extrabold inline-flex items-center gap-1.5 transition-colors max-w-[138px] sm:max-w-[180px] ${
+            className={`min-h-[36px] px-2.5 py-1 rounded-full border backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] text-[11.5px] font-extrabold inline-flex items-center gap-1.5 transition-colors max-w-[138px] sm:max-w-[180px] ${
               myPlayer
-                ? 'bg-navy-800 border-gold/60 text-white hover:bg-navy-700'
+                ? 'bg-white/12 border-gold/65 text-white hover:bg-white/20'
                 : isRefereeKiosk
-                ? 'bg-handoff/15 border-handoff/50 text-handoff hover:bg-handoff/25'
-                : 'bg-navy-800 border-white/15 text-ink-on-dark hover:bg-navy-700 hover:text-white'
+                ? 'bg-handoff/20 border-handoff/55 text-handoff hover:bg-handoff/30'
+                : 'bg-white/10 border-white/20 text-ink-on-dark hover:bg-white/20 hover:text-white'
             }`}
           >
             {myPlayer ? (

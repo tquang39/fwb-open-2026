@@ -569,12 +569,12 @@ export const LiveCourt3DStage: React.FC<LiveCourt3DStageProps> = ({
 
       {/* Left Frosted Glass Score Panel */}
       <div
-        className={`absolute left-0 top-1/2 -translate-y-1/2 w-[104px] sm:w-[118px] rounded-r-[14px] border border-l-0 px-2.5 py-2 backdrop-blur-[6px] transition-colors ${
+        className={`absolute left-0 top-1/2 -translate-y-1/2 w-[104px] sm:w-[118px] rounded-r-[16px] border border-l-0 px-2.5 py-2 backdrop-blur-[14px] shadow-[inset_0_1px_0_rgba(255,255,255,0.26),0_8px_20px_rgba(0,0,0,0.28)] transition-colors ${
           matchPointSide === leftSide
-            ? 'bg-navy-950/82 border-gold/80'
+            ? 'bg-navy-950/76 border-gold/85'
             : leftServing
-            ? 'bg-navy-950/80 border-live/60'
-            : 'bg-navy-950/72 border-white/14'
+            ? 'bg-navy-950/72 border-live/65'
+            : 'bg-navy-950/64 border-white/18'
         }`}
       >
         <div className="min-w-0">
@@ -615,12 +615,12 @@ export const LiveCourt3DStage: React.FC<LiveCourt3DStageProps> = ({
 
       {/* Right Frosted Glass Score Panel */}
       <div
-        className={`absolute right-0 top-1/2 -translate-y-1/2 w-[104px] sm:w-[118px] rounded-l-[14px] border border-r-0 px-2.5 py-2 text-right backdrop-blur-[6px] transition-colors ${
+        className={`absolute right-0 top-1/2 -translate-y-1/2 w-[104px] sm:w-[118px] rounded-l-[16px] border border-r-0 px-2.5 py-2 text-right backdrop-blur-[14px] shadow-[inset_0_1px_0_rgba(255,255,255,0.26),0_8px_20px_rgba(0,0,0,0.28)] transition-colors ${
           matchPointSide === rightSide
-            ? 'bg-navy-950/82 border-gold/80'
+            ? 'bg-navy-950/76 border-gold/85'
             : rightServing
-            ? 'bg-navy-950/80 border-live/60'
-            : 'bg-navy-950/72 border-white/14'
+            ? 'bg-navy-950/72 border-live/65'
+            : 'bg-navy-950/64 border-white/18'
         }`}
       >
         <div className="min-w-0">

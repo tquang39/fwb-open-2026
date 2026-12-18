@@ -95,10 +95,10 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
       <button
         type="button"
         onClick={() => match && setOpenModal(true)}
-        className="w-full text-left bg-navy-950 rounded-card overflow-hidden border border-navy-700/80 text-white shadow-md active:scale-[0.99] transition-transform"
+        className="w-full text-left glass-dark rounded-card overflow-hidden text-white active:scale-[0.99] transition-transform"
       >
         {/* Top Bar */}
-        <div className="px-3.5 pt-3 pb-2.5 border-b border-white/8 flex items-center justify-between gap-2">
+        <div className="px-3.5 pt-3 pb-2.5 border-b border-white/12 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-display text-[19px] font-extrabold text-white leading-none">
               {court.name}
@@ -149,7 +149,7 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
 
         {/* Footer */}
         {match && (
-          <div className="px-3.5 py-2.5 border-t border-white/8 bg-navy-950/90 flex items-center justify-between gap-2 text-[11.5px] text-ink-on-dark">
+          <div className="px-3.5 py-2.5 border-t border-white/12 bg-white/4 flex items-center justify-between gap-2 text-[11.5px] text-ink-on-dark">
             <span className="truncate">
               Trọng tài: <strong className="text-white">{refDisplay}</strong>
               {streak && streak.count >= 3 && court.screenState === 'in_progress' && (
