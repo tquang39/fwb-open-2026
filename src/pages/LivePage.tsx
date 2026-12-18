@@ -1,4 +1,5 @@
 import React from 'react';
+import { GroupScheduleMatrix } from '../components/GroupScheduleMatrix';
 import { HandoffBanner } from '../components/HandoffBanner';
 import { LiveCourtCard } from '../components/LiveCourtCard';
 import { LiquidSurface } from '../components/liquid-glass';
@@ -75,6 +76,9 @@ export const LivePage: React.FC = () => {
 
       {/* 8-Round Schedule Timeline */}
       <MatchTimeline />
+
+      {/* Group Stage Rhythm Matrix */}
+      <GroupScheduleMatrix />
     </div>
   );
 };
