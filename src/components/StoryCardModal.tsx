@@ -164,6 +164,7 @@ export const StoryCardModal: React.FC<StoryCardModalProps> = ({
         <GlassTabs<StoryCardMode>
           aria-label="Chọn mẫu ảnh kỷ niệm"
           size="sm"
+          tone="dark"
           value={mode}
           onValueChange={setMode}
           highlightClassName="bg-navy-700"

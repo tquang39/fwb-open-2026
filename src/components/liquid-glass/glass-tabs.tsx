@@ -32,10 +32,30 @@ export type GlassTabsProps<T extends string> = {
   /** Submits the selected value under this name with the form around it. */
   name?: string
   size?: 'sm' | 'md' | 'lg'
+  /** Explicit colour tone so light/dark surfaces do not invert under OS dark mode. */
+  tone?: 'auto' | 'light' | 'dark'
   /** Classes of the selected (resting) pill; its background colour is the lens colour. */
   highlightClassName?: string
   className?: string
 }
+
+const trackTones = {
+  auto: 'bg-black/[0.05] dark:bg-white/[0.08]',
+  light: 'bg-navy-950/[0.06] border border-white/70',
+  dark: 'bg-white/[0.1]',
+} as const
+
+const selectedTextTones = {
+  auto: 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400',
+  light: 'text-navy-950 [[data-glass-traveling]_&]:text-ink-muted',
+  dark: 'text-white [[data-glass-traveling]_&]:text-white/60',
+} as const
+
+const unselectedTextTones = {
+  auto: 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white',
+  light: 'text-ink-muted hover:text-ink',
+  dark: 'text-white/65 hover:text-white',
+} as const
 
 const sizes = {
   sm: 'h-7 px-3 text-xs gap-1.5 [&_svg]:size-3.5',
@@ -57,6 +77,7 @@ export function GlassTabs<T extends string>({
   orientation = 'horizontal',
   name,
   size = 'md',
+  tone = 'auto',
   highlightClassName = 'bg-white dark:bg-neutral-700',
   className = '',
   ...aria
@@ -73,7 +94,7 @@ export function GlassTabs<T extends string>({
       orientation={orientation}
       name={name}
       data-glass-host=""
-      className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} bg-black/[0.05] p-1 dark:bg-white/[0.08] ${className}`}
+      className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} p-1 ${trackTones[tone]} ${className}`}
     >
       <GlassLens value={value} orientation={orientation} />
       {options.map((o) => {
@@ -84,9 +105,7 @@ export function GlassTabs<T extends string>({
             value={o.value}
             aria-label={o['aria-label']}
             className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${
-              selected
-                ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400'
-                : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+              selected ? selectedTextTones[tone] : unselectedTextTones[tone]
             }`}
           >
             {selected && (

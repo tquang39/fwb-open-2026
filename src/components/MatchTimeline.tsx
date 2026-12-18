@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
+import { Flip, gsap, prefersReducedMotion } from '../lib/motion';
 import { getPlayersFromPairs } from '../lib/seed';
 import { formatMatchTimeRange, formatOffsetTime } from '../lib/time';
 import { computeMatchRefPlan, resolvePair } from '../lib/tournament';
@@ -29,6 +30,37 @@ export const MatchTimeline: React.FC = () => {
 
   const [selectedRound, setSelectedRound] = useState<number | null>(null);
   const effectiveRound = selectedRound ?? activeRound;
+  const stripRef = useRef<HTMLDivElement>(null);
+  const matchesGridRef = useRef<HTMLDivElement>(null);
+  const flipStateRef = useRef<Flip.FlipState | null>(null);
+
+  useLayoutEffect(() => {
+    if (prefersReducedMotion()) {
+      flipStateRef.current = null;
+      return;
+    }
+
+    if (flipStateRef.current) {
+      const nextPill = stripRef.current?.querySelector('[data-flip-id="round-pill"]');
+      if (nextPill) {
+        Flip.from(flipStateRef.current, {
+          targets: nextPill,
+          duration: 0.42,
+          ease: 'back.out(1.25)',
+          simple: true,
+        });
+      }
+      flipStateRef.current = null;
+    }
+
+    if (matchesGridRef.current) {
+      gsap.fromTo(
+        matchesGridRef.current,
+        { opacity: 0.45, y: 6 },
+        { opacity: 1, y: 0, duration: 0.22, ease: 'power2.out', clearProps: 'transform,opacity' }
+      );
+    }
+  }, [effectiveRound, showAll]);
 
   const myPairId = useMemo(
     () => getPlayersFromPairs(db.pairs).find((p) => p.name === myPlayer)?.pairId ?? null,
@@ -80,9 +112,10 @@ export const MatchTimeline: React.FC = () => {
           <GlassTabs
             aria-label="Chế độ xem lịch thi đấu"
             size="sm"
+            tone="light"
             value={showAll ? 'all' : 'round'}
             onValueChange={(v) => setShowAll(v === 'all')}
-            highlightClassName="bg-white shadow-xs"
+            highlightClassName="liquid-glass-pill-white"
             options={[
               { value: 'round', label: 'Theo lượt' },
               { value: 'all', label: '8 lượt' },
@@ -95,7 +128,10 @@ export const MatchTimeline: React.FC = () => {
       </div>
 
       {/* 8-round selector strip (2 rows x 4 on mobile, 1 row x 8 on desktop) */}
-      <div className="grid grid-cols-4 md:grid-cols-8 gap-2 mb-3">
+      <div
+        ref={stripRef}
+        className="grid grid-cols-4 md:grid-cols-8 gap-1.5 mb-3 rounded-[14px] bg-navy-950/[0.05] border border-white/70 p-1.5 shadow-[inset_0_1px_2px_rgba(11,31,58,0.06)]"
+      >
         {ROUNDS.map(({ round, offsetMin }) => {
           const st = getRoundStatus(round);
           const isSelected = !showAll && effectiveRound === round;
@@ -107,26 +143,37 @@ export const MatchTimeline: React.FC = () => {
               key={round}
               type="button"
               onClick={() => {
+                const activePill = stripRef.current?.querySelector('[data-flip-id="round-pill"]');
+                if (activePill && !prefersReducedMotion()) {
+                  flipStateRef.current = Flip.getState(activePill);
+                }
                 setShowAll(false);
                 setSelectedRound(round);
               }}
-              className={`relative min-h-[52px] rounded-chip py-2 px-1 flex flex-col items-center justify-center transition-colors ${
+              className={`relative min-h-[52px] rounded-[10px] py-2 px-1 flex flex-col items-center justify-center transition-colors duration-200 ${
                 isSelected
-                  ? 'bg-navy-950 text-white'
-                  : 'bg-surface-subtle text-ink hover:bg-surface-tint'
+                  ? 'text-navy-950'
+                  : 'bg-transparent text-ink/75 hover:bg-white/45 hover:text-ink'
               }`}
             >
+              {isSelected && (
+                <span
+                  data-flip-id="round-pill"
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-[10px] liquid-glass-pill-white ring-1 ring-gold/45 pointer-events-none"
+                />
+              )}
               {hasMine && (
                 <span
                   aria-label="Có trận hoặc lượt trọng tài của bạn"
-                  className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-gold"
+                  className="z-10 absolute top-1.5 right-1.5 size-1.5 rounded-full bg-gold"
                 />
               )}
-              <span className="font-display text-[17px] font-extrabold tabular-nums leading-none">
+              <span className="relative z-10 font-display text-[17px] font-extrabold tabular-nums leading-none">
                 0{round}
               </span>
               <span
-                className={`mt-1.5 h-[2.5px] w-6 rounded-full ${
+                className={`relative z-10 mt-1.5 h-[2.5px] w-6 rounded-full transition-colors duration-200 ${
                   st === 'done'
                     ? 'bg-live'
                     : isSelected || st === 'active'
@@ -135,8 +182,8 @@ export const MatchTimeline: React.FC = () => {
                 }`}
               />
               <span
-                className={`mt-1 text-[11px] font-semibold tabular-nums ${
-                  isSelected ? 'text-ink-on-dark' : 'text-ink-muted'
+                className={`relative z-10 mt-1 text-[11px] tabular-nums transition-colors duration-200 ${
+                  isSelected ? 'font-bold text-ink-muted' : 'font-semibold text-ink-muted'
                 }`}
               >
                 {timeStr}
@@ -147,7 +194,7 @@ export const MatchTimeline: React.FC = () => {
       </div>
 
       {/* Matches List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+      <div ref={matchesGridRef} className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {visibleMatches.map((m) => {
           const resA = resolvePair(m.pairASource, db);
           const resB = resolvePair(m.pairBSource, db);
