@@ -399,12 +399,12 @@ export const BracketVertical: React.FC = () => {
               </svg>
 
               <div className="rounded-control bg-surface-subtle border border-border p-2.5 text-[11.5px]">
-                <div className="flex items-center justify-between text-[10px] font-extrabold uppercase text-handoff-ink">
-                  <span className="inline-flex items-center gap-1">
-                    <Award className="w-3.5 h-3.5" />
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] font-extrabold uppercase text-handoff-ink">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <Award className="w-3.5 h-3.5 shrink-0" />
                     Hạng 3 · Hạng 4
                   </span>
-                  <span>2 HCĐ/cặp</span>
+                  <span className="whitespace-nowrap shrink-0">2 HCĐ/cặp</span>
                 </div>
                 <div className="mt-1 font-bold text-ink truncate">
                   3. {thirdPlace.pair ? thirdPlace.displayName : 'Thắng Tranh Hạng 3'}
@@ -561,12 +561,12 @@ export const BracketVertical: React.FC = () => {
 
               <div className="flex items-center">
                 <div className="w-full rounded-control bg-surface-subtle border border-border p-3 text-[11.5px] flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase text-handoff-ink">
-                    <span className="inline-flex items-center gap-1">
-                      <Award className="w-3.5 h-3.5" />
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] font-extrabold uppercase text-handoff-ink">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <Award className="w-3.5 h-3.5 shrink-0" />
                       Phân hạng 5–6–7
                     </span>
-                    <span>2 HCĐ/cặp</span>
+                    <span className="whitespace-nowrap shrink-0">2 HCĐ/cặp</span>
                   </div>
                   <div className="truncate font-bold text-ink">
                     5. {fifthPlace.pair ? fifthPlace.displayName : 'Thắng Tranh Hạng 5'}
