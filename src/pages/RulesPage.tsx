@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Award, BookOpen, Flame, Sparkles, TrendingUp, Users } from 'lucide-react';
 import { PocketRulesModal } from '../components/PocketRulesModal';
+import { GlassButton } from '../components/liquid-glass';
 import { useTournament } from '../context/TournamentContext';
 import { getPlayersFromPairs, MEDAL_STRUCTURE } from '../lib/seed';
 import { computeFunStats } from '../lib/stats';
@@ -45,18 +46,20 @@ export const RulesPage: React.FC = () => {
             Thể thức, cơ cấu huy chương &amp; thống kê tự động
           </p>
         </div>
-        <button
-          type="button"
+        <GlassButton
+          size="md"
+          material="tinted"
+          icon={<BookOpen />}
+          iconPosition="start"
           onClick={() => setOpenPocketRules(true)}
-          className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-control bg-navy-950 text-white text-[12.5px] font-extrabold shrink-0"
+          className="rounded-control bg-navy-950 text-white font-extrabold"
         >
-          <BookOpen className="w-4 h-4" />
           Luật bỏ túi
-        </button>
+        </GlassButton>
       </div>
 
       {/* Fun Stats */}
-      <section className="glass-dark text-white rounded-card p-3.5">
+      <section className="bg-navy-950 text-white rounded-card p-3.5">
         <div className="flex items-center gap-2 mb-2.5">
           <Sparkles className="w-4 h-4 text-gold" />
           <h2 className="font-display text-[20px] font-extrabold leading-none">
@@ -65,7 +68,7 @@ export const RulesPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-          <div className="glass-dark-tile rounded-control p-3 flex items-start gap-2.5">
+          <div className="bg-navy-800 rounded-control p-3 flex items-start gap-2.5">
             <Flame className="w-4 h-4 text-handoff shrink-0 mt-0.5" />
             <div className="min-w-0">
               <div className="text-[11px] font-bold text-ink-on-dark">
@@ -86,7 +89,7 @@ export const RulesPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="glass-dark-tile rounded-control p-3 flex items-start gap-2.5">
+          <div className="bg-navy-800 rounded-control p-3 flex items-start gap-2.5">
             <TrendingUp className="w-4 h-4 text-live shrink-0 mt-0.5" />
             <div className="min-w-0">
               <div className="text-[11px] font-bold text-ink-on-dark">
@@ -108,7 +111,7 @@ export const RulesPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="glass-dark-tile rounded-control p-3 flex items-start gap-2.5">
+          <div className="bg-navy-800 rounded-control p-3 flex items-start gap-2.5">
             <Users className="w-4 h-4 text-gold shrink-0 mt-0.5" />
             <div className="min-w-0">
               <div className="text-[11px] font-bold text-ink-on-dark">
@@ -133,7 +136,7 @@ export const RulesPage: React.FC = () => {
       </section>
 
       {/* Format Summary */}
-      <section className="glass-surface rounded-card p-3.5">
+      <section className="bg-surface border border-border rounded-card p-3.5">
         <h2 className="font-display text-[20px] font-extrabold text-ink mb-2 leading-none">
           Thể thức &amp; Luật tính điểm (15 trận · 8 lượt)
         </h2>
@@ -151,8 +154,8 @@ export const RulesPage: React.FC = () => {
       </section>
 
       {/* 14 Medals Table */}
-      <section className="glass-surface rounded-card overflow-hidden">
-        <div className="bg-gold-bg/75 border-b border-gold-border/70 px-3.5 py-2.5 flex items-center justify-between">
+      <section className="bg-surface border border-border rounded-card overflow-hidden">
+        <div className="bg-gold-bg border-b border-gold-border px-3.5 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2 font-extrabold text-[14.5px] text-ink">
             <Award className="w-4 h-4 text-gold-ink" />
             <span>Cơ cấu 14 huy chương</span>
@@ -189,8 +192,8 @@ export const RulesPage: React.FC = () => {
       </section>
 
       {/* 8-Round Referee Assignment */}
-      <section className="glass-surface rounded-card overflow-hidden">
-        <div className="px-3.5 py-2.5 bg-white/45 border-b border-white/60">
+      <section className="bg-surface border border-border rounded-card overflow-hidden">
+        <div className="px-3.5 py-2.5 bg-surface-subtle border-b border-border">
           <h2 className="font-display text-[20px] font-extrabold text-ink leading-none">
             Lịch phân công Tổ trọng tài (8 lượt)
           </h2>
@@ -238,7 +241,7 @@ export const RulesPage: React.FC = () => {
       </section>
 
       {/* Main Ref Count Summary */}
-      <section className="glass-surface rounded-card p-3.5">
+      <section className="bg-surface border border-border rounded-card p-3.5">
         <h2 className="font-display text-[20px] font-extrabold text-ink mb-2 leading-none">
           Số trận cầm máy (Tổ trọng tài)
         </h2>
@@ -246,7 +249,7 @@ export const RulesPage: React.FC = () => {
           {displayedRefPlayers.map((p) => (
             <div
               key={p.name}
-              className="flex items-center justify-between px-3 py-2 rounded-chip glass-surface-subtle"
+              className="flex items-center justify-between px-3 py-2 rounded-chip bg-surface-subtle"
             >
               <span className="font-bold text-ink truncate">{p.name}</span>
               <span className="font-extrabold text-live-ink tabular-nums">

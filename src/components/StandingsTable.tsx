@@ -23,9 +23,9 @@ export const StandingsTable: React.FC<{ group: GroupId }> = ({ group }) => {
   );
 
   return (
-    <div className="glass-surface rounded-card overflow-hidden">
+    <div className="bg-surface border border-border rounded-card overflow-hidden shadow-xs">
       {/* Header */}
-      <div className="bg-navy-950/90 backdrop-blur-md px-3.5 py-2.5 flex items-center justify-between border-b border-white/12">
+      <div className="bg-navy-950 px-3.5 py-2.5 flex items-center justify-between">
         <span className="font-display text-[19px] font-extrabold text-white leading-none">
           Bảng {group}
         </span>
@@ -52,7 +52,7 @@ export const StandingsTable: React.FC<{ group: GroupId }> = ({ group }) => {
       )}
 
       {/* Column headers */}
-      <div className="grid grid-cols-[1fr_44px_54px_62px] gap-1 px-3.5 py-2 bg-white/45 border-b border-white/60 text-[11px] font-bold text-ink-muted">
+      <div className="grid grid-cols-[1fr_44px_54px_62px] gap-1 px-3.5 py-2 bg-surface-subtle border-b border-border-subtle text-[11px] font-bold text-ink-muted">
         <span>Cặp</span>
         <span className="text-center">T–B</span>
         <span className="text-center">Hiệu số</span>

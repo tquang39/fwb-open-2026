@@ -216,7 +216,7 @@ export const BracketVertical: React.FC = () => {
           </span>
         </div>
 
-        <div className="glass-surface rounded-card p-3.5 sm:p-4">
+        <div className="bg-surface border border-border rounded-card p-3.5 sm:p-4">
           {/* MOBILE (< 640px): Top-Down Vertical Tree */}
           <div className="sm:hidden">
             <div className="text-[10.5px] font-extrabold uppercase tracking-[0.5px] text-ink-muted mb-1.5">
@@ -254,8 +254,8 @@ export const BracketVertical: React.FC = () => {
 
             {/* Mobile Champion Summary Card */}
             <div
-              className={`rounded-control glass-dark text-white p-3 ${
-                champion.pair ? 'border-gold shadow-sm' : ''
+              className={`rounded-control bg-navy-950 text-white p-3 border ${
+                champion.pair ? 'border-gold shadow-sm' : 'border-navy-700'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -341,8 +341,8 @@ export const BracketVertical: React.FC = () => {
 
               <div className="flex items-center">
                 <div
-                  className={`w-full rounded-control glass-dark text-white p-3 ${
-                    champion.pair ? 'border-gold shadow-sm' : ''
+                  className={`w-full rounded-control bg-navy-950 text-white p-3 border ${
+                    champion.pair ? 'border-gold shadow-sm' : 'border-navy-700'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 text-[10px] font-extrabold uppercase tracking-[0.4px] text-gold">
@@ -371,7 +371,7 @@ export const BracketVertical: React.FC = () => {
 
             {/* 3rd Place Match Row */}
             <div className="mt-4 pt-4 border-t border-dashed border-border grid grid-cols-[1fr_44px_1fr_36px_190px] items-center">
-              <div className="rounded-control border border-dashed border-border glass-surface-subtle px-3 py-2.5 text-[11.5px] text-ink-muted">
+              <div className="rounded-control border border-dashed border-border bg-surface-subtle px-3 py-2.5 text-[11.5px] text-ink-muted">
                 <div className="font-extrabold text-ink">Nhánh Tranh Hạng 3</div>
                 <div className="mt-0.5">2 cặp thua BK1 &amp; BK2 tranh HCĐ</div>
               </div>
@@ -398,7 +398,7 @@ export const BracketVertical: React.FC = () => {
                 {renderConnectorPaths([{ key: 'm15', d: 'M 0 20 H 36', state: s15 }])}
               </svg>
 
-              <div className="rounded-control glass-surface-subtle p-2.5 text-[11.5px]">
+              <div className="rounded-control bg-surface-subtle border border-border p-2.5 text-[11.5px]">
                 <div className="flex items-center justify-between text-[10px] font-extrabold uppercase text-handoff-ink">
                   <span className="inline-flex items-center gap-1">
                     <Award className="w-3.5 h-3.5" />
@@ -429,7 +429,7 @@ export const BracketVertical: React.FC = () => {
           </span>
         </div>
 
-        <div className="glass-surface rounded-card p-3.5 sm:p-4">
+        <div className="bg-surface border border-border rounded-card p-3.5 sm:p-4">
           {/* MOBILE (< 640px): Top-Down Stepladder */}
           <div className="sm:hidden">
             <div className="grid grid-cols-2 gap-2.5 items-stretch">
@@ -560,7 +560,7 @@ export const BracketVertical: React.FC = () => {
               </svg>
 
               <div className="flex items-center">
-                <div className="w-full rounded-control glass-surface-subtle p-3 text-[11.5px] flex flex-col gap-1.5">
+                <div className="w-full rounded-control bg-surface-subtle border border-border p-3 text-[11.5px] flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-[10px] font-extrabold uppercase text-handoff-ink">
                     <span className="inline-flex items-center gap-1">
                       <Award className="w-3.5 h-3.5" />

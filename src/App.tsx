@@ -33,8 +33,8 @@ const AppShell: React.FC = () => {
   }
 
   return (
-    <div className="min-h-dvh liquid-canvas flex justify-center">
-      <div className="w-full max-w-[460px] md:max-w-[860px] min-h-dvh flex flex-col relative md:bg-white/20 md:border-x md:border-white/55 md:shadow-sm">
+    <div className="min-h-dvh bg-border/50 flex justify-center">
+      <div className="w-full max-w-[460px] md:max-w-[860px] min-h-dvh bg-canvas flex flex-col relative shadow-sm">
         <AppHeader />
 
         <main className="flex-1 pb-nav-safe">

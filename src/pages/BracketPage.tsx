@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Dices } from 'lucide-react';
 import { BracketVertical } from '../components/BracketVertical';
 import { GroupDrawModal } from '../components/GroupDrawModal';
+import { GlassButton } from '../components/liquid-glass';
 import { PodiumCard } from '../components/PodiumCard';
 import { StandingsTable } from '../components/StandingsTable';
 import { useTournament } from '../context/TournamentContext';
@@ -25,14 +26,16 @@ export const BracketPage: React.FC = () => {
             Thứ hạng vòng bảng &amp; vòng loại trực tiếp
           </p>
         </div>
-        <button
-          type="button"
+        <GlassButton
+          size="md"
+          material="tinted"
+          icon={<Dices className="text-gold" />}
+          iconPosition="start"
           onClick={() => setOpenDraw(true)}
-          className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-control bg-navy-950 text-white text-[12.5px] font-extrabold shrink-0 active:scale-95 transition-transform"
+          className="rounded-control bg-navy-950 text-white font-extrabold"
         >
-          <Dices className="w-4 h-4 text-gold" />
           Bốc thăm bảng
-        </button>
+        </GlassButton>
       </div>
 
       {drawToast && (

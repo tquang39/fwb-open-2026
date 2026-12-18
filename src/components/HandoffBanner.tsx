@@ -30,10 +30,10 @@ export const HandoffBanner: React.FC = () => {
             key={id}
             type="button"
             onClick={() => navigate(`/referee?court=${id}`)}
-            className={`w-full min-h-[56px] text-left rounded-card p-3 flex items-center gap-3 glass-amber animate-handoff-pulse active:scale-[0.99] transition-transform ${
+            className={`w-full min-h-[56px] text-left rounded-card p-3 flex items-center gap-3 animate-handoff-pulse active:scale-[0.99] transition-transform ${
               isForMe
-                ? 'border-2 border-handoff'
-                : 'border border-handoff/45'
+                ? 'bg-handoff-bg border-2 border-handoff shadow-sm'
+                : 'bg-handoff-bg border border-handoff/40'
             }`}
           >
             <div

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ClipboardCheck, User, WifiOff } from 'lucide-react';
 import { useTournament } from '../context/TournamentContext';
 import { getPlayersFromPairs } from '../lib/seed';
+import { GlassButton } from './liquid-glass';
 
 export const AppHeader: React.FC = () => {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ export const AppHeader: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 pt-safe glass-header select-none">
+    <header className="sticky top-0 z-30 pt-safe bg-navy-950 shadow-sm select-none">
       <div className="min-h-[64px] px-4 md:px-6 flex items-center gap-2.5 sm:gap-3">
         <button
           type="button"
@@ -85,10 +86,22 @@ export const AppHeader: React.FC = () => {
             </span>
           )}
 
-          {/* Quick Player Identity / Referee Kiosk Chip */}
-          <button
-            type="button"
+          {/* Quick Player Identity / Referee Kiosk Glass Chip */}
+          <GlassButton
+            size="sm"
+            material="clear"
+            tint={0.28}
             onClick={openPlayerPicker}
+            icon={
+              myPlayer ? (
+                <span className="size-2 rounded-full bg-gold inline-block" />
+              ) : isRefereeKiosk ? (
+                <ClipboardCheck className="text-handoff" />
+              ) : (
+                <User />
+              )
+            }
+            iconPosition="start"
             aria-label={
               myPlayer
                 ? `Đang chọn ${myPlayer}${myPairId ? ` (${myPairId})` : ''} — chạm để đổi tên`
@@ -96,36 +109,12 @@ export const AppHeader: React.FC = () => {
                 ? 'Chế độ máy trọng tài — chạm để đổi'
                 : 'Chọn tên của bạn'
             }
-            className={`min-h-[36px] px-2.5 py-1 rounded-full border backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] text-[11.5px] font-extrabold inline-flex items-center gap-1.5 transition-colors max-w-[138px] sm:max-w-[180px] ${
-              myPlayer
-                ? 'bg-white/12 border-gold/65 text-white hover:bg-white/20'
-                : isRefereeKiosk
-                ? 'bg-handoff/20 border-handoff/55 text-handoff hover:bg-handoff/30'
-                : 'bg-white/10 border-white/20 text-ink-on-dark hover:bg-white/20 hover:text-white'
-            }`}
+            className="max-w-[144px] sm:max-w-[188px] !px-3 text-white border border-white/18 bg-white/10"
           >
-            {myPlayer ? (
-              <>
-                <span className="size-1.5 rounded-full bg-gold shrink-0" />
-                <span className="truncate">{myPlayer}</span>
-                {myPairId && (
-                  <span className="text-gold shrink-0 hidden sm:inline">
-                    · {myPairId}
-                  </span>
-                )}
-              </>
-            ) : isRefereeKiosk ? (
-              <>
-                <ClipboardCheck className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Máy sân</span>
-              </>
-            ) : (
-              <>
-                <User className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Chọn tên</span>
-              </>
-            )}
-          </button>
+            <span className="truncate">
+              {myPlayer ? myPlayer : isRefereeKiosk ? 'Máy sân' : 'Chọn tên'}
+            </span>
+          </GlassButton>
         </div>
       </div>
     </header>

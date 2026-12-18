@@ -91,9 +91,9 @@ export const MyScheduleCard: React.FC = () => {
     <button
       type="button"
       onClick={openPlayerPicker}
-      className="w-full min-h-[56px] text-left glass-surface rounded-card p-3 flex items-center gap-3 active:scale-[0.99] transition-transform"
+      className="w-full min-h-[56px] text-left bg-surface border border-border rounded-card p-3 flex items-center gap-3 active:bg-surface-subtle transition-colors"
     >
-      <div className="size-9 rounded-chip glass-surface-subtle text-ink flex items-center justify-center shrink-0">
+      <div className="size-9 rounded-chip bg-surface-tint text-ink flex items-center justify-center shrink-0">
         <Pin className="w-4 h-4" />
       </div>
       <div className="flex-1 min-w-0">

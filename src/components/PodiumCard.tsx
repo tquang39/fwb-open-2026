@@ -59,7 +59,7 @@ export const PodiumCard: React.FC = () => {
     return (
       <section
         ref={podiumRef}
-        className="glass-dark border-2 border-gold rounded-card p-4 text-white"
+        className="bg-navy-950 border-2 border-gold rounded-card p-4 text-white shadow-md"
       >
         <div className="flex items-center gap-3 pb-3 border-b border-navy-700">
           <div
@@ -103,8 +103,8 @@ export const PodiumCard: React.FC = () => {
                 key={tier.rank}
                 className={`podium-row rounded-control p-2.5 flex items-center justify-between gap-2 ${
                   tier.rank === 1
-                    ? 'glass-dark-tile border-gold/70'
-                    : 'glass-dark-tile'
+                    ? 'bg-navy-800 border border-gold/70'
+                    : 'bg-navy-900 border border-navy-700'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -136,7 +136,7 @@ export const PodiumCard: React.FC = () => {
   }
 
   return (
-    <section className="glass-gold rounded-card overflow-hidden">
+    <section className="bg-gold-bg border border-gold-border rounded-card overflow-hidden">
       <button
         type="button"
         onClick={() => setExpandedPreview((prev) => !prev)}

@@ -3,6 +3,7 @@ import { useTournament } from '../context/TournamentContext';
 import { getPlayersFromPairs } from '../lib/seed';
 import { formatMatchTimeRange, formatOffsetTime } from '../lib/time';
 import { computeMatchRefPlan, resolvePair } from '../lib/tournament';
+import { GlassTabs } from './liquid-glass';
 
 const ROUNDS = [
   { round: 1, offsetMin: 6 },
@@ -70,25 +71,25 @@ export const MatchTimeline: React.FC = () => {
   };
 
   return (
-    <section className="glass-surface rounded-card p-3.5">
+    <section className="bg-surface border border-border rounded-card p-3.5">
       <div className="flex items-center justify-between gap-2 mb-3">
         <h2 className="font-display text-[22px] font-extrabold text-ink leading-none">
           Lịch thi đấu
         </h2>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowAll((prev) => !prev)}
-            className={`min-h-[38px] px-3 py-1 rounded-full text-[11.5px] font-extrabold transition-colors ${
-              showAll
-                ? 'bg-navy-950 text-white shadow-sm'
-                : 'glass-surface-subtle text-ink hover:bg-white/80'
-            }`}
-          >
-            {showAll ? 'Theo lượt' : 'Xem 8 lượt'}
-          </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <GlassTabs
+            aria-label="Chế độ xem lịch thi đấu"
+            size="sm"
+            value={showAll ? 'all' : 'round'}
+            onValueChange={(v) => setShowAll(v === 'all')}
+            highlightClassName="bg-white shadow-xs"
+            options={[
+              { value: 'round', label: 'Theo lượt' },
+              { value: 'all', label: '8 lượt' },
+            ]}
+          />
           <span className="text-[11px] font-bold text-ink-muted tabular-nums">
-            Lượt 0{effectiveRound}/08
+            0{effectiveRound}/08
           </span>
         </div>
       </div>
@@ -111,8 +112,8 @@ export const MatchTimeline: React.FC = () => {
               }}
               className={`relative min-h-[52px] rounded-chip py-2 px-1 flex flex-col items-center justify-center transition-colors ${
                 isSelected
-                  ? 'bg-navy-950/92 text-white shadow-[0_6px_14px_rgba(11,31,58,0.22),inset_0_1px_0_rgba(255,255,255,0.2)]'
-                  : 'glass-surface-subtle text-ink hover:bg-white/80'
+                  ? 'bg-navy-950 text-white'
+                  : 'bg-surface-subtle text-ink hover:bg-surface-tint'
               }`}
             >
               {hasMine && (
@@ -165,14 +166,14 @@ export const MatchTimeline: React.FC = () => {
           return (
             <div
               key={m.id}
-              className={`rounded-control p-3 transition-opacity ${
+              className={`rounded-control border p-3 transition-opacity ${
                 isFinished
-                  ? 'glass-surface-subtle opacity-75'
+                  ? 'bg-surface-subtle border-border opacity-75'
                   : isLive
-                  ? 'bg-live-mint/70 backdrop-blur-md border border-live/55 shadow-xs'
+                  ? 'bg-live-mint/40 border-live/50'
                   : isMine
-                  ? 'glass-gold'
-                  : 'glass-surface-subtle'
+                  ? 'bg-gold-bg border-gold-border'
+                  : 'bg-surface border-border'
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-ink-muted">
