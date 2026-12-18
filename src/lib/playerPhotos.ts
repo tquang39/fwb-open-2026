@@ -19,6 +19,27 @@ export function getPlayerPhotoUrl(name: string): string | null {
   return PLAYER_PHOTO_MAP[name] ?? null;
 }
 
+export const PLAYER_CUTOUT_MAP: Record<string, string | null> = {
+  'Vân': '/players-cutout/van.png',
+  'Hiếu': '/players-cutout/hieu.png',
+  'Oanh': '/players-cutout/oanh.png',
+  'Thắng': '/players-cutout/thang.png',
+  'Ngân': '/players-cutout/ngan.png',
+  'Tùng': '/players-cutout/tung.png',
+  'Thương': '/players-cutout/thuong.png',
+  'Tuấn Anh': null,
+  'Hoài': '/players-cutout/hoai.png',
+  'Đức': '/players-cutout/duc.png',
+  'Bình': null,
+  'Lưu': '/players-cutout/luu.png',
+  'Huyền': '/players-cutout/huyen.png',
+  'Long': '/players-cutout/long.png',
+};
+
+export function getPlayerCutoutUrl(name: string): string | null {
+  return PLAYER_CUTOUT_MAP[name] ?? null;
+}
+
 export function getPlayerInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';

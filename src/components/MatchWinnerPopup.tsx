@@ -13,7 +13,8 @@ import {
   triggerVictoryVibration,
 } from '../lib/celebrationAudio';
 import { gsap, prefersReducedMotion, useGSAP } from '../lib/motion';
-import { getPlayerInitials, getPlayerPhotoUrl } from '../lib/playerPhotos';
+import { getPlayerCutoutUrl, getPlayerInitials } from '../lib/playerPhotos';
+import { GlassButton, GlassLayer } from './liquid-glass';
 
 const SEEN_FINISHED_STORAGE_KEY = 'fwb_seen_finished_matches';
 
@@ -46,33 +47,54 @@ function writeSeenFinishedToSession(ids: Set<string>): void {
   }
 }
 
-const AvatarCircle: React.FC<{ name: string }> = ({ name }) => {
-  const photoUrl = getPlayerPhotoUrl(name);
+const CUTOUT_FADE_STYLE: React.CSSProperties = {
+  WebkitMaskImage:
+    'linear-gradient(to bottom, black 64%, rgba(0,0,0,0.55) 84%, transparent 100%)',
+  maskImage:
+    'linear-gradient(to bottom, black 64%, rgba(0,0,0,0.55) 84%, transparent 100%)',
+};
+
+const HeroCutoutPortrait: React.FC<{
+  name: string;
+  position: 'left' | 'right';
+}> = ({ name, position }) => {
+  const cutoutUrl = getPlayerCutoutUrl(name);
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
     setImgError(false);
-  }, [name, photoUrl]);
+  }, [name, cutoutUrl]);
 
-  const showImg = Boolean(photoUrl) && !imgError;
+  const showImg = Boolean(cutoutUrl) && !imgError;
+  const overlapClass = position === 'left' ? '-mr-5' : '-ml-5';
+
+  if (showImg && cutoutUrl) {
+    return (
+      <div
+        className={`relative flex items-end justify-center shrink-0 ${overlapClass}`}
+      >
+        <img
+          src={cutoutUrl}
+          alt={name}
+          onError={() => setImgError(true)}
+          style={CUTOUT_FADE_STYLE}
+          className="h-[178px] sm:h-[192px] w-auto max-w-[185px] object-contain object-bottom select-none pointer-events-none drop-shadow-[0_10px_20px_rgba(0,0,0,0.55)]"
+        />
+      </div>
+    );
+  }
 
   return (
     <div
-      className="size-[76px] rounded-full ring-2 ring-gold shadow-lg overflow-hidden bg-navy-800 flex items-center justify-center shrink-0"
+      className={`size-[116px] sm:size-[124px] mb-6 rounded-full bg-gradient-to-b from-navy-800/95 to-navy-950/95 border-2 border-gold/65 shadow-[0_12px_28px_rgba(0,0,0,0.5),inset_0_1px_2px_rgba(255,255,255,0.25)] flex flex-col items-center justify-center gap-0.5 shrink-0 ${overlapClass}`}
       title={name}
     >
-      {showImg && photoUrl ? (
-        <img
-          src={photoUrl}
-          alt={name}
-          onError={() => setImgError(true)}
-          className="size-full object-cover object-top"
-        />
-      ) : (
-        <span className="font-display font-extrabold text-[22px] text-gold select-none">
-          {getPlayerInitials(name)}
-        </span>
-      )}
+      <span className="font-display font-extrabold text-[34px] text-gold leading-none select-none">
+        {getPlayerInitials(name)}
+      </span>
+      <span className="text-[11px] font-bold text-white/80 leading-tight truncate max-w-[92px]">
+        {name}
+      </span>
     </div>
   );
 };
@@ -166,6 +188,13 @@ export const MatchWinnerModal: React.FC<MatchWinnerModalProps> = ({
     () => {
       if (!payload) return;
 
+      const remeasureGlass = () => {
+        if (!cardRef.current) return;
+        cardRef.current
+          .querySelectorAll('[data-glass-host]')
+          .forEach((el) => el.dispatchEvent(new Event('glass-measure')));
+      };
+
       if (progressRef.current) {
         gsap.fromTo(
           progressRef.current,
@@ -179,7 +208,7 @@ export const MatchWinnerModal: React.FC<MatchWinnerModalProps> = ({
       }
 
       if (!prefersReducedMotion() && cardRef.current) {
-        const tl = gsap.timeline();
+        const tl = gsap.timeline({ onComplete: remeasureGlass });
         tl.fromTo(
           cardRef.current,
           { scale: 0.88, y: 20, opacity: 0 },
@@ -201,6 +230,9 @@ export const MatchWinnerModal: React.FC<MatchWinnerModalProps> = ({
             ease: 'power1.out',
             clearProps: 'transform,opacity',
           });
+      } else {
+        const fallbackTimer = window.setTimeout(remeasureGlass, 420);
+        return () => window.clearTimeout(fallbackTimer);
       }
     },
     { scope: cardRef, dependencies: [payload?.id] }
@@ -209,11 +241,17 @@ export const MatchWinnerModal: React.FC<MatchWinnerModalProps> = ({
   if (!payload) return null;
 
   const autoDismissSec = Math.max(1, Math.round(autoDismissMs / 1000));
+  const spotlightClass =
+    payload.intensity === 'championship'
+      ? 'bg-gradient-to-b from-gold/55 via-amber-400/25 to-transparent'
+      : payload.intensity === 'major'
+      ? 'bg-gradient-to-b from-gold/45 via-live/20 to-transparent'
+      : 'bg-gradient-to-b from-gold/38 via-live/18 to-transparent';
 
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-[3px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-navy-950/55 backdrop-blur-[5px] flex items-center justify-center p-4 pt-16"
     >
       <div
         ref={cardRef}
@@ -221,83 +259,153 @@ export const MatchWinnerModal: React.FC<MatchWinnerModalProps> = ({
         aria-modal="true"
         aria-label="Thông báo kết quả trận đấu"
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[380px] bg-navy-950 border-2 border-gold rounded-card text-white shadow-2xl overflow-hidden"
+        className="relative w-full max-w-[364px]"
       >
-        <div className="h-1 w-full bg-gradient-to-r from-gold/40 via-gold to-gold/40" />
+        {/* Ambient stadium spotlight aura behind cutouts */}
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-[280px] h-[180px] rounded-full blur-2xl ${spotlightClass}`}
+        />
 
-        {/* Top header strip */}
-        <div className="px-4 pt-3 pb-1 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/12 text-[11px] font-bold text-ink-on-dark truncate">
-            {payload.courtName} · {payload.matchLabel}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng thông báo kết quả"
-            className="size-9 rounded-full bg-white/10 hover:bg-white/20 text-white/85 flex items-center justify-center shrink-0 transition-colors active:scale-95"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Center celebration body */}
-        <div className="px-5 pt-3 pb-4 flex flex-col items-center text-center">
-          <div className="flex items-center justify-center -space-x-3 mb-3">
-            {payload.winnerPair ? (
-              payload.winnerPair.players.map((playerName, idx) => (
-                <AvatarCircle key={`${playerName}-${idx}`} name={playerName} />
-              ))
-            ) : (
-              <div className="size-16 rounded-full bg-gold text-navy-950 flex items-center justify-center shadow-lg">
-                <Trophy className="w-8 h-8" />
-              </div>
-            )}
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 bg-gold text-navy-950 font-extrabold text-[11px] tracking-wide uppercase px-3 py-1 rounded-full shadow-sm">
-            <Trophy className="w-3.5 h-3.5 shrink-0" />
-            <span>{payload.badgeText}</span>
-          </div>
-
-          <h2 className="font-display text-[28px] font-extrabold leading-tight mt-2 text-white">
-            {payload.winnerName}
-          </h2>
-
-          {payload.isUserWinner && payload.myPlayerName && (
-            <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-live/20 border border-live/40 px-2.5 py-0.5 text-[12px] font-extrabold text-live-dark-ink">
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Chúc mừng {payload.myPlayerName}!</span>
+        {/* Pop-out hero cutout row protruding above the curved glass card */}
+        <div className="relative z-20 -mb-[92px] sm:-mb-[98px] px-3 flex items-end justify-center pointer-events-none">
+          {payload.winnerPair ? (
+            payload.winnerPair.players.map((playerName, idx) => (
+              <HeroCutoutPortrait
+                key={`${playerName}-${idx}`}
+                name={playerName}
+                position={idx === 0 ? 'left' : 'right'}
+              />
+            ))
+          ) : (
+            <div className="size-24 mb-5 rounded-full bg-gradient-to-b from-[#F5D77A] via-[#D4AF37] to-[#B58E22] text-navy-950 flex items-center justify-center shadow-[0_12px_28px_rgba(212,175,55,0.45)]">
+              <Trophy className="w-11 h-11" />
             </div>
           )}
-
-          <div className="mt-3.5 w-full rounded-control bg-navy-900 border border-navy-700 px-4 py-2.5">
-            <div className="font-display text-[32px] font-extrabold leading-none tabular-nums">
-              <span className="text-gold">{payload.winnerScore}</span>
-              <span className="text-white/40 mx-2">–</span>
-              <span className="text-white/75">{payload.loserScore}</span>
-            </div>
-            <div className="text-[12px] font-semibold text-ink-on-dark mt-1">
-              Thắng cặp {payload.loserName}
-            </div>
-          </div>
-
-          <div className="mt-4 w-full flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-white/60">
-              Tự đóng sau {autoDismissSec} giây
-            </span>
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[38px] px-4 rounded-control bg-white/12 hover:bg-white/20 text-white text-[12.5px] font-extrabold transition-colors active:scale-95"
-            >
-              Đóng
-            </button>
-          </div>
         </div>
 
-        {/* Auto-dismiss countdown bar */}
-        <div className="h-1 w-full bg-white/10">
-          <div ref={progressRef} className="h-full w-full bg-gold" />
+        {/* Main Liquid Glass card */}
+        <div
+          data-glass-host
+          className="relative z-10 isolate rounded-[28px] overflow-hidden text-white border border-gold/55 bg-navy-950/76 backdrop-blur-xl shadow-[0_24px_60px_rgba(4,12,28,0.72),inset_0_1px_1px_rgba(255,255,255,0.26)]"
+        >
+          <GlassLayer
+            material="clear"
+            swell={false}
+            pull={false}
+            blur={14}
+            tint={0.7}
+            optics={{
+              tintColor: '#0B1F3A',
+              borderColor: '#D4AF37',
+              borderAlpha: payload.intensity === 'championship' ? 0.72 : 0.5,
+              borderWidth: 1.5,
+              bendMode: 'bezel',
+              refraction: 1.8,
+              dispersion: 0.45,
+              rimShine: 0.85,
+              saturation: 1.35,
+              shadowFlush: true,
+            }}
+          />
+
+          <div className="relative z-30 pt-[88px] sm:pt-[94px] px-5 pb-4 flex flex-col items-center text-center">
+            {/* Floating pill row */}
+            <div className="w-full flex items-center justify-between gap-2 mb-3">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] font-bold text-white/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] truncate">
+                {payload.courtName} · {payload.matchLabel}
+              </span>
+              <GlassButton
+                size="sm"
+                material="clear"
+                tint={0.25}
+                pull={false}
+                onClick={onClose}
+                aria-label="Đóng thông báo kết quả"
+                className="!size-9 !px-0 rounded-full text-white border border-white/25 bg-white/12"
+              >
+                <X className="w-4 h-4" />
+              </GlassButton>
+            </div>
+
+            {/* Metallic gold achievement pill */}
+            <div className="inline-flex items-center gap-1.5 bg-gradient-to-b from-[#F5D77A] via-[#D4AF37] to-[#B58E22] text-navy-950 font-extrabold text-[11.5px] tracking-wide uppercase px-4 py-1.5 rounded-full shadow-[0_6px_18px_rgba(212,175,55,0.38),inset_0_1px_0_rgba(255,255,255,0.6)]">
+              <Trophy className="w-3.5 h-3.5 shrink-0" />
+              <span>{payload.badgeText}</span>
+            </div>
+
+            {/* Winner pair name */}
+            <h2 className="font-display text-[30px] sm:text-[32px] font-extrabold leading-tight mt-2 text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+              {payload.winnerName}
+            </h2>
+
+            {/* Personalized congrats badge */}
+            {payload.isUserWinner && payload.myPlayerName && (
+              <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-live/20 border border-live/45 px-2.5 py-0.5 text-[12px] font-extrabold text-live-dark-ink">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Chúc mừng {payload.myPlayerName}!</span>
+              </div>
+            )}
+
+            {/* Liquid Glass scoreboard capsule */}
+            <div
+              data-glass-host
+              className="relative isolate mt-3.5 w-full rounded-[28px] px-5 py-3.5 border border-white/25 bg-white/8 shadow-[0_10px_28px_rgba(0,0,0,0.32),inset_0_1px_1px_rgba(255,255,255,0.28)] overflow-hidden"
+            >
+              <GlassLayer
+                material="clear"
+                swell={false}
+                pull={false}
+                blur={6}
+                tint={0.28}
+                optics={{
+                  tintColor: '#102A4C',
+                  borderColor: '#FFFFFF',
+                  borderAlpha: 0.3,
+                  borderWidth: 1,
+                  bendMode: 'bezel',
+                  refraction: 1.65,
+                  dispersion: 0.35,
+                  rimShine: 0.92,
+                  saturation: 1.25,
+                }}
+              />
+              <div className="relative z-20">
+                <div className="font-display text-[40px] font-extrabold leading-none tabular-nums">
+                  <span className="text-gold">{payload.winnerScore}</span>
+                  <span className="text-white/45 mx-2.5">–</span>
+                  <span className="text-white/90">{payload.loserScore}</span>
+                </div>
+                <div className="text-[12.5px] font-semibold text-white/80 mt-1.5">
+                  Thắng cặp {payload.loserName}
+                </div>
+              </div>
+            </div>
+
+            {/* Glowing gold 6-second countdown bar */}
+            <div className="mt-4 w-full h-[5px] rounded-full bg-white/12 overflow-hidden">
+              <div
+                ref={progressRef}
+                className="h-full w-full rounded-full bg-gradient-to-r from-[#B58E22] via-gold to-[#FDE68A] shadow-[0_0_10px_rgba(212,175,55,0.75)]"
+              />
+            </div>
+
+            {/* Bottom row */}
+            <div className="mt-3 w-full flex items-center justify-between gap-2">
+              <span className="text-[11.5px] font-semibold text-white/65">
+                Tự đóng sau {autoDismissSec}s
+              </span>
+              <GlassButton
+                size="sm"
+                material="clear"
+                tint={0.3}
+                onClick={onClose}
+                className="!h-9 !px-5 rounded-full text-white font-extrabold border border-white/25 bg-white/14"
+              >
+                Đóng
+              </GlassButton>
+            </div>
+          </div>
         </div>
       </div>
     </div>
