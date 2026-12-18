@@ -10,8 +10,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "canvas-confetti": "^1.9.3",
     "firebase": "^11.4.0",
+    "gsap": "^3.15.1",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Pin, X } from 'lucide-react';
+import { ChevronRight, Pin } from 'lucide-react';
 import { useTournament } from '../context/TournamentContext';
 import { getPlayersFromPairs } from '../lib/seed';
 import { formatMatchTimeRange } from '../lib/time';
 import { computeMatchRefPlan, resolvePair } from '../lib/tournament';
+import { ModalSheet } from './ModalSheet';
 
 export const MyScheduleCard: React.FC = () => {
   const { db, myPlayer, setMyPlayer } = useTournament();
@@ -88,33 +89,33 @@ export const MyScheduleCard: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpenPicker(true)}
-        className="w-full text-left bg-white border border-[#DCE5EF] rounded-[13px] p-3 flex items-center gap-3 active:bg-[#F8FAFC] transition-colors"
+        className="w-full min-h-[56px] text-left bg-surface border border-border rounded-card p-3 flex items-center gap-3 active:bg-surface-subtle transition-colors"
       >
-        <div className="size-[34px] rounded-[9px] bg-[#E9F0F8] text-[#0B1F3A] flex items-center justify-center shrink-0">
+        <div className="size-9 rounded-chip bg-surface-tint text-ink flex items-center justify-center shrink-0">
           <Pin className="w-4 h-4" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-extrabold text-[#0B1F3A]">Của tôi</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[13.5px] font-extrabold text-ink">Của tôi</span>
             {playerInfo && (
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#0B1F3A] text-white">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-navy-950 text-white">
                 {playerInfo.name} · {playerInfo.pairId}
               </span>
             )}
           </div>
 
           {!playerInfo ? (
-            <p className="text-[12px] text-[#50647B] mt-0.5">
-              Chạm để chọn tên của bạn — ghim lịch đánh &amp; lịch cầm còi
+            <p className="text-[12px] text-ink-muted mt-0.5">
+              Chạm để chọn tên của bạn — ghim lịch đánh &amp; lịch cầm máy
             </p>
           ) : (
-            <div className="mt-1 flex flex-col gap-0.5 text-[11.5px] text-[#50647B]">
+            <div className="mt-1 flex flex-col gap-0.5 text-[12px] text-ink-muted">
               {summary?.nextPlayMatch ? (
                 <p className="truncate">
-                  <span className="font-bold text-[#0B1F3A]">
+                  <span className="font-bold text-ink">
                     {summary.nextPlayMatch.isLive ? 'Đang đánh' : 'Sắp đánh'}:
                   </span>{' '}
-                  {summary.nextPlayMatch.courtName} ({summary.nextPlayMatch.time}) vs{' '}
+                  {summary.nextPlayMatch.courtName} ({summary.nextPlayMatch.time}) gặp{' '}
                   {summary.nextPlayMatch.opponent}
                 </p>
               ) : (
@@ -122,12 +123,12 @@ export const MyScheduleCard: React.FC = () => {
               )}
               {summary?.nextRefMatch ? (
                 <p className="truncate">
-                  <span className="font-bold text-[#714100]">Trọng tài:</span>{' '}
+                  <span className="font-bold text-handoff-ink">Trọng tài:</span>{' '}
                   {summary.nextRefMatch.courtName} ({summary.nextRefMatch.time}) · Cầm máy bấm điểm
                 </p>
               ) : (
                 !summary?.isInRefPool && (
-                  <p className="truncate text-[#216646] font-semibold">
+                  <p className="truncate text-live-ink font-semibold">
                     Không thuộc tổ trọng tài (chỉ thi đấu)
                   </p>
                 )
@@ -135,79 +136,58 @@ export const MyScheduleCard: React.FC = () => {
             </div>
           )}
         </div>
-        <ChevronRight className="w-4 h-4 text-[#50647B] shrink-0" />
+        <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
       </button>
 
-      {openPicker && (
-        <div
-          className="fixed inset-0 z-50 bg-[#0B1F3A]/60 backdrop-blur-[2px] flex items-end justify-center"
-          onClick={() => setOpenPicker(false)}
-        >
-          <div
-            className="w-full max-w-[430px] bg-white rounded-t-[20px] p-4 pb-6 max-h-[82vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h3 className="text-[16px] font-black text-[#0B1F3A]">Chọn tên của bạn</h3>
-                <p className="text-[12px] text-[#50647B]">
-                  Lưu trên máy để ghim lịch thi đấu &amp; lượt làm trọng tài
-                </p>
-              </div>
+      <ModalSheet
+        open={openPicker}
+        onClose={() => setOpenPicker(false)}
+        title="Chọn tên của bạn"
+        subtitle="Lưu trên máy để ghim lịch thi đấu & lượt làm trọng tài"
+      >
+        <div className="grid grid-cols-2 gap-2">
+          {playersList.map((p) => {
+            const selected = p.name === myPlayer;
+            return (
               <button
-                type="button"
-                onClick={() => setOpenPicker(false)}
-                className="size-8 rounded-full bg-[#F0F4F8] flex items-center justify-center text-[#0B1F3A]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {playersList.map((p) => {
-                const selected = p.name === myPlayer;
-                return (
-                  <button
-                    key={p.name}
-                    type="button"
-                    onClick={() => {
-                      setMyPlayer(selected ? null : p.name);
-                      setOpenPicker(false);
-                    }}
-                    className={`p-3 rounded-[11px] border text-left transition-colors ${
-                      selected
-                        ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white'
-                        : 'bg-[#F8FAFC] border-[#DCE5EF] text-[#0B1F3A] hover:bg-[#E9F0F8]'
-                    }`}
-                  >
-                    <div className="text-[13px] font-extrabold truncate">{p.name}</div>
-                    <div
-                      className={`text-[11px] mt-0.5 truncate ${
-                        selected ? 'text-[#C1D0E1]' : 'text-[#50647B]'
-                      }`}
-                    >
-                      {p.pairId} · với {p.partner}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {myPlayer && (
-              <button
+                key={p.name}
                 type="button"
                 onClick={() => {
-                  setMyPlayer(null);
+                  setMyPlayer(selected ? null : p.name);
                   setOpenPicker(false);
                 }}
-                className="w-full mt-3 py-2.5 rounded-[10px] border border-[#DCE5EF] text-[12.5px] font-bold text-[#50647B]"
+                className={`min-h-[54px] p-3 rounded-control border text-left transition-colors ${
+                  selected
+                    ? 'bg-navy-950 border-navy-950 text-white'
+                    : 'bg-surface-subtle border-border text-ink hover:bg-surface-tint'
+                }`}
               >
-                Bỏ ghim tên hiện tại
+                <div className="text-[13px] font-extrabold truncate">{p.name}</div>
+                <div
+                  className={`text-[11px] mt-0.5 truncate ${
+                    selected ? 'text-ink-on-dark' : 'text-ink-muted'
+                  }`}
+                >
+                  {p.pairId} · với {p.partner}
+                </div>
               </button>
-            )}
-          </div>
+            );
+          })}
         </div>
-      )}
+
+        {myPlayer && (
+          <button
+            type="button"
+            onClick={() => {
+              setMyPlayer(null);
+              setOpenPicker(false);
+            }}
+            className="w-full min-h-[44px] mt-3 py-2.5 rounded-control border border-border text-[12.5px] font-bold text-ink-muted"
+          >
+            Bỏ ghim tên hiện tại
+          </button>
+        )}
+      </ModalSheet>
     </>
   );
 };

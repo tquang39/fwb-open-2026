@@ -44,52 +44,52 @@ export const BracketVertical: React.FC = () => {
         <span
           aria-hidden="true"
           className={`absolute -left-[13px] top-1/2 -translate-y-1/2 w-[13px] h-[2px] ${
-            isFinal ? 'bg-[#9B710C]' : 'bg-[#CDD9E8]'
+            isFinal ? 'bg-gold' : 'bg-border'
           }`}
         />
 
         <div
-          className={`rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2 ${
+          className={`rounded-control px-3 py-2.5 flex items-center justify-between gap-2 ${
             isFinal
-              ? 'bg-[#FFF0C5] border border-[#F6DF8D]'
+              ? 'bg-gold-chip border border-gold-border'
               : isLive
-              ? 'bg-[#D7F8E4] border border-[#70DB9B]'
-              : 'bg-[#F5F8FB] border border-[#E8EFF6]'
+              ? 'bg-live-mint border border-live/60'
+              : 'bg-surface-subtle border border-border-subtle'
           }`}
         >
           <div className="flex items-start gap-2 min-w-0">
             <span
-              className={`size-[7px] rounded-full shrink-0 mt-1.5 ${
+              className={`size-2 rounded-full shrink-0 mt-1.5 ${
                 isLive
-                  ? 'bg-[#22C55E] animate-live-dot'
+                  ? 'bg-live animate-live-dot'
                   : isFinal
-                  ? 'bg-[#9B710C]'
+                  ? 'bg-gold-ink'
                   : isFinished
-                  ? 'bg-[#0B1F3A]'
-                  : 'bg-[#69819C]'
+                  ? 'bg-navy-950'
+                  : 'bg-ink-muted'
               }`}
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[12.5px] font-black text-[#0B1F3A]">
+                <span className="text-[12.5px] font-extrabold text-ink">
                   {shortTitle}
                 </span>
-                <span className="text-[12px] font-semibold text-[#50647B] truncate">
+                <span className="text-[12px] font-semibold text-ink-muted truncate">
                   <strong
                     className={
                       match.winnerSide === 'A'
-                        ? 'text-[#216646] font-extrabold'
-                        : 'text-[#0B1F3A] font-bold'
+                        ? 'text-live-ink font-extrabold'
+                        : 'text-ink font-bold'
                     }
                   >
                     {resA.displayName}
                   </strong>{' '}
-                  ×{' '}
+                  gặp{' '}
                   <strong
                     className={
                       match.winnerSide === 'B'
-                        ? 'text-[#216646] font-extrabold'
-                        : 'text-[#0B1F3A] font-bold'
+                        ? 'text-live-ink font-extrabold'
+                        : 'text-ink font-bold'
                     }
                   >
                     {resB.displayName}
@@ -97,19 +97,19 @@ export const BracketVertical: React.FC = () => {
                 </span>
               </div>
               {note && (
-                <div className="text-[10.5px] text-[#50647B] mt-0.5">{note}</div>
+                <div className="text-[11px] text-ink-muted mt-0.5">{note}</div>
               )}
             </div>
           </div>
 
           {(isFinished || isLive) && (
             <span
-              className={`shrink-0 px-2 py-0.5 rounded text-[11px] font-black tabular-nums ${
+              className={`shrink-0 px-2 py-0.5 rounded-chip text-[11.5px] font-extrabold tabular-nums ${
                 isLive
-                  ? 'bg-[#22C55E] text-[#0B1F3A]'
+                  ? 'bg-live text-navy-950'
                   : isFinal
-                  ? 'bg-[#D4AF37] text-[#0B1F3A]'
-                  : 'bg-white text-[#0B1F3A] border border-[#DCE5EF]'
+                  ? 'bg-gold text-navy-950'
+                  : 'bg-surface text-ink border border-border'
               }`}
             >
               {scoreStr}
@@ -121,27 +121,25 @@ export const BracketVertical: React.FC = () => {
   };
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
       {/* Top 1-4 Championship Bracket */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-[17px] font-black text-[#0B1F3A]">
+          <h2 className="font-display text-[22px] font-extrabold text-ink leading-none">
             Nhánh Tranh Cúp Vô Địch (Top 1–4)
           </h2>
-          <span className="text-[10px] font-bold tracking-[0.6px] text-[#50647B] uppercase">
-            NHẤT &amp; NHÌ BẢNG
-          </span>
+          <span className="text-[11px] font-bold text-ink-muted">Nhất &amp; Nhì bảng</span>
         </div>
 
-        <div className="bg-white border border-[#DCE5EF] rounded-[13px] p-3.5 relative">
+        <div className="bg-surface border border-border rounded-card p-3.5 relative">
           <div className="relative pl-5 flex flex-col gap-2.5">
             <div
               aria-hidden="true"
-              className="absolute left-[7px] top-[18px] bottom-[54px] w-[2px] bg-[#CDD9E8]"
+              className="absolute left-[7px] top-[18px] bottom-[54px] w-[2px] bg-border"
             />
             <div
               aria-hidden="true"
-              className="absolute left-[7px] bottom-[18px] h-[38px] w-[2px] bg-[#9B710C]"
+              className="absolute left-[7px] bottom-[18px] h-[38px] w-[2px] bg-gold"
             />
             {TOP_CUP_MATCHES.map(({ id, shortTitle, isFinal }) =>
               renderMatchRow(id, shortTitle, isFinal)
@@ -153,19 +151,17 @@ export const BracketVertical: React.FC = () => {
       {/* Placement 5-6-7 Bracket */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-[16px] font-black text-[#0B1F3A]">
+          <h2 className="font-display text-[22px] font-extrabold text-ink leading-none">
             Nhánh Phân Hạng (Hạng 5–6–7)
           </h2>
-          <span className="text-[10px] font-bold tracking-[0.6px] text-[#50647B] uppercase">
-            ĐỀU CÓ HUY CHƯƠNG
-          </span>
+          <span className="text-[11px] font-bold text-ink-muted">Đều có huy chương</span>
         </div>
 
-        <div className="bg-white border border-[#DCE5EF] rounded-[13px] p-3.5 relative">
+        <div className="bg-surface border border-border rounded-card p-3.5 relative">
           <div className="relative pl-5 flex flex-col gap-2.5">
             <div
               aria-hidden="true"
-              className="absolute left-[7px] top-[18px] bottom-[18px] w-[2px] bg-[#CDD9E8]"
+              className="absolute left-[7px] top-[18px] bottom-[18px] w-[2px] bg-border"
             />
             {PLACEMENT_MATCHES.map(({ id, shortTitle, note }) =>
               renderMatchRow(id, shortTitle, false, note)

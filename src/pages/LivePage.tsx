@@ -14,21 +14,19 @@ export const LivePage: React.FC = () => {
   ).length;
 
   return (
-    <div className="px-4 py-3 flex flex-col gap-3">
-      {/* Hero Banner (Figma 01) */}
-      <section className="relative bg-[#0B1F3A] rounded-[13px] px-4 py-3.5 text-white overflow-hidden">
+    <div className="px-4 md:px-6 py-3.5 flex flex-col gap-3.5">
+      {/* Hero Banner */}
+      <section className="relative bg-navy-950 rounded-card px-4 py-4 text-white overflow-hidden">
         <HeroCourtLinesSvg className="absolute right-[-10px] top-[-6px] w-[155px] h-[126px] opacity-90 pointer-events-none" />
         <div className="relative z-10 flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <span className="w-[14px] h-[2px] rounded-full bg-[#D4AF37]" />
-            <span className="text-[10px] font-black tracking-[0.9px] text-[#D4AF37] uppercase">
-              GIẢI CẦU LÔNG ĐÔI
-            </span>
+            <span className="w-3.5 h-0.5 rounded-full bg-gold" />
+            <span className="text-[11px] font-bold text-gold">Giải cầu lông đôi</span>
           </div>
-          <h1 className="text-[26px] font-black leading-[1.1] tracking-[-0.3px]">
+          <h1 className="font-display text-[34px] font-extrabold leading-[1.05] tracking-[0.2px]">
             {db.tournament.slogan}
           </h1>
-          <p className="text-[12px] font-semibold text-[#C1D0E1] mt-0.5">
+          <p className="text-[12px] font-semibold text-ink-on-dark mt-0.5">
             Chủ Nhật, 20.12.2026 · {db.courts['1'].name} &amp; {db.courts['2'].name} · 14 người chơi (7 cặp)
           </p>
         </div>
@@ -43,11 +41,13 @@ export const LivePage: React.FC = () => {
       {/* Live Courts Section */}
       <section className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-[20px] font-black text-[#0B1F3A] leading-none">Sân Live</h2>
-          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#216646]">
+          <h2 className="font-display text-[24px] font-extrabold text-ink leading-none">
+            Sân trực tiếp
+          </h2>
+          <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-live-ink">
             <span
-              className={`size-[7px] rounded-full ${
-                liveCount > 0 ? 'bg-[#22C55E] animate-live-dot' : 'bg-[#F59E0B]'
+              className={`size-2 rounded-full ${
+                liveCount > 0 ? 'bg-live animate-live-dot' : 'bg-handoff'
               }`}
             />
             <span>
@@ -56,11 +56,13 @@ export const LivePage: React.FC = () => {
           </div>
         </div>
 
-        <LiveCourtCard courtId="1" />
-        <LiveCourtCard courtId="2" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <LiveCourtCard courtId="1" />
+          <LiveCourtCard courtId="2" />
+        </div>
       </section>
 
-      {/* 6-Round Schedule Timeline */}
+      {/* 8-Round Schedule Timeline */}
       <MatchTimeline />
     </div>
   );

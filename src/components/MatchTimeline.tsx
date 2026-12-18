@@ -54,29 +54,31 @@ export const MatchTimeline: React.FC = () => {
   };
 
   return (
-    <section className="bg-white border border-[#DCE5EF] rounded-[13px] p-3.5">
+    <section className="bg-surface border border-border rounded-card p-3.5">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h2 className="text-[16px] font-black text-[#0B1F3A]">Lịch thi đấu</h2>
+        <h2 className="font-display text-[22px] font-extrabold text-ink leading-none">
+          Lịch thi đấu
+        </h2>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setShowAll((prev) => !prev)}
-            className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition-colors ${
+            className={`min-h-[38px] px-3 py-1 rounded-full text-[11.5px] font-extrabold transition-colors ${
               showAll
-                ? 'bg-[#0B1F3A] text-white'
-                : 'bg-[#E9F0F8] text-[#0B1F3A]'
+                ? 'bg-navy-950 text-white'
+                : 'bg-surface-tint text-ink'
             }`}
           >
             {showAll ? 'Theo lượt' : 'Xem 8 lượt'}
           </button>
-          <span className="text-[10.5px] font-bold tracking-[0.5px] text-[#50647B] uppercase tabular-nums">
-            LƯỢT 0{effectiveRound} / 08
+          <span className="text-[11px] font-bold text-ink-muted tabular-nums">
+            Lượt 0{effectiveRound}/08
           </span>
         </div>
       </div>
 
-      {/* 8-round selector strip (2 rows x 4) */}
-      <div className="grid grid-cols-4 gap-1.5 mb-3">
+      {/* 8-round selector strip (2 rows x 4 on mobile, 1 row x 8 on desktop) */}
+      <div className="grid grid-cols-4 md:grid-cols-8 gap-2 mb-3">
         {ROUNDS.map(({ round, offsetMin }) => {
           const st = getRoundStatus(round);
           const isSelected = !showAll && effectiveRound === round;
@@ -90,27 +92,27 @@ export const MatchTimeline: React.FC = () => {
                 setShowAll(false);
                 setSelectedRound(round);
               }}
-              className={`rounded-[9px] py-2 px-1 flex flex-col items-center justify-center transition-colors ${
+              className={`min-h-[52px] rounded-chip py-2 px-1 flex flex-col items-center justify-center transition-colors ${
                 isSelected
-                  ? 'bg-[#0B1F3A] text-white'
-                  : 'bg-[#F8FAFC] text-[#0B1F3A] hover:bg-[#E9F0F8]'
+                  ? 'bg-navy-950 text-white'
+                  : 'bg-surface-subtle text-ink hover:bg-surface-tint'
               }`}
             >
-              <span className="text-[13px] font-black tabular-nums leading-none">
+              <span className="font-display text-[17px] font-extrabold tabular-nums leading-none">
                 0{round}
               </span>
               <span
                 className={`mt-1.5 h-[2.5px] w-6 rounded-full ${
                   st === 'done'
-                    ? 'bg-[#22C55E]'
+                    ? 'bg-live'
                     : isSelected || st === 'active'
-                    ? 'bg-[#D4AF37]'
-                    : 'bg-[#DCE5EF]'
+                    ? 'bg-gold'
+                    : 'bg-border'
                 }`}
               />
               <span
-                className={`mt-1 text-[10px] font-semibold tabular-nums ${
-                  isSelected ? 'text-[#C1D0E1]' : 'text-[#50647B]'
+                className={`mt-1 text-[11px] font-semibold tabular-nums ${
+                  isSelected ? 'text-ink-on-dark' : 'text-ink-muted'
                 }`}
               >
                 {timeStr}
@@ -121,7 +123,7 @@ export const MatchTimeline: React.FC = () => {
       </div>
 
       {/* Matches List */}
-      <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         {visibleMatches.map((m) => {
           const resA = resolvePair(m.pairASource, db);
           const resB = resolvePair(m.pairBSource, db);
@@ -139,17 +141,17 @@ export const MatchTimeline: React.FC = () => {
           return (
             <div
               key={m.id}
-              className={`rounded-[10px] border p-2.5 transition-opacity ${
+              className={`rounded-control border p-3 transition-opacity ${
                 isFinished
-                  ? 'bg-[#F8FAFC] border-[#DCE5EF] opacity-75'
+                  ? 'bg-surface-subtle border-border opacity-75'
                   : isLive
-                  ? 'bg-[#F0FDF4] border-[#22C55E]/50'
+                  ? 'bg-live-mint/40 border-live/50'
                   : isMine
-                  ? 'bg-[#FFFAE9] border-[#F6DF8D]'
-                  : 'bg-white border-[#DCE5EF]'
+                  ? 'bg-gold-bg border-gold-border'
+                  : 'bg-surface border-border'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-[#50647B]">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-ink-muted">
                 <span>
                   {db.courts[String(m.court) as '1' | '2'].name} · {m.label}
                 </span>
@@ -159,22 +161,22 @@ export const MatchTimeline: React.FC = () => {
               </div>
 
               <div className="mt-1 flex items-center justify-between gap-2">
-                <div className="text-[12.5px] font-extrabold text-[#0B1F3A] leading-snug min-w-0">
-                  <span className={m.winnerSide === 'A' ? 'text-[#216646]' : ''}>
+                <div className="text-[13px] font-extrabold text-ink leading-snug min-w-0">
+                  <span className={m.winnerSide === 'A' ? 'text-live-ink' : ''}>
                     {resA.displayName}
                   </span>
-                  <span className="text-[#50647B] font-semibold mx-1.5">vs</span>
-                  <span className={m.winnerSide === 'B' ? 'text-[#216646]' : ''}>
+                  <span className="text-ink-muted font-semibold mx-1.5">gặp</span>
+                  <span className={m.winnerSide === 'B' ? 'text-live-ink' : ''}>
                     {resB.displayName}
                   </span>
                 </div>
 
                 {(isFinished || isLive) && (
                   <span
-                    className={`shrink-0 px-2 py-0.5 rounded-[6px] text-[11px] font-black tabular-nums ${
+                    className={`shrink-0 px-2 py-0.5 rounded-chip text-[11.5px] font-extrabold tabular-nums ${
                       isLive
-                        ? 'bg-[#22C55E] text-[#0B1F3A]'
-                        : 'bg-[#E9F0F8] text-[#0B1F3A]'
+                        ? 'bg-live text-navy-950'
+                        : 'bg-surface-tint text-ink'
                     }`}
                   >
                     {scoreSummary}
@@ -182,10 +184,10 @@ export const MatchTimeline: React.FC = () => {
                 )}
               </div>
 
-              <div className="mt-1 flex items-center justify-between text-[11px] text-[#50647B]">
+              <div className="mt-1 flex items-center justify-between text-[11.5px] text-ink-muted">
                 <span className="truncate">Trọng tài: {refLabel}</span>
                 {isMine && (
-                  <span className="shrink-0 text-[10px] font-extrabold text-[#9B710C]">
+                  <span className="shrink-0 text-[11px] font-extrabold text-gold-ink">
                     ★ Của tôi
                   </span>
                 )}
@@ -195,8 +197,8 @@ export const MatchTimeline: React.FC = () => {
         })}
 
         {!showAll && effectiveRound === 5 && (
-          <div className="rounded-[10px] border border-dashed border-[#DCE5EF] bg-[#F8FAFC] p-2.5 text-[11.5px] text-[#50647B] italic">
-            {db.courts['2'].name} nghỉ lượt 5 — Chờ trận cuối Bảng A (m9) hoàn thành để chốt 2 bảng vào Bán kết &amp; Phân hạng.
+          <div className="md:col-span-2 rounded-control border border-dashed border-border bg-surface-subtle p-3 text-[12px] text-ink-muted italic">
+            {db.courts['2'].name} nghỉ lượt 5 — Chờ trận cuối Bảng A hoàn thành để chốt 2 bảng vào Bán kết &amp; Phân hạng.
           </div>
         )}
       </div>

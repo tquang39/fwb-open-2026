@@ -28,20 +28,20 @@ export const HandoffBanner: React.FC = () => {
             key={id}
             type="button"
             onClick={() => navigate(`/referee?court=${id}`)}
-            className="w-full text-left bg-[#FFEDCC] border border-[#F59E0B]/40 rounded-[13px] p-3 flex items-center gap-3 animate-handoff-pulse active:scale-[0.99] transition-transform"
+            className="w-full min-h-[56px] text-left bg-handoff-bg border border-handoff/40 rounded-card p-3 flex items-center gap-3 animate-handoff-pulse active:scale-[0.99] transition-transform"
           >
-            <div className="size-[34px] rounded-[9px] bg-[#F59E0B] text-white flex items-center justify-center shrink-0">
+            <div className="size-9 rounded-chip bg-handoff text-white flex items-center justify-center shrink-0">
               <BellRing className="w-[18px] h-[18px]" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-[10px] font-black uppercase tracking-[0.7px] text-[#714100]">
-                BÀN GIAO {court.name.toUpperCase()} {match ? `· LƯỢT 0${match.round}` : ''}
+              <div className="text-[11px] font-extrabold text-handoff-ink">
+                Bàn giao {court.name} {match ? `· Lượt 0${match.round}` : ''}
               </div>
-              <div className="text-[13.5px] font-extrabold text-[#0B1F3A] truncate mt-0.5">
+              <div className="text-[13.5px] font-extrabold text-ink truncate mt-0.5">
                 Đang gọi {court.activeRefName} ra nhận máy {court.name}
               </div>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#714100] shrink-0" />
+            <ChevronRight className="w-4 h-4 text-handoff-ink shrink-0" />
           </button>
         );
       })}

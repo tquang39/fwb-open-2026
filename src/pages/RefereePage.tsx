@@ -40,17 +40,17 @@ export const RefereePage: React.FC = () => {
       return <RefWaitingView courtId={heldCourtId} />;
     }
     return (
-      <div className="px-4 py-6 flex flex-col gap-4">
-        <div className="bg-[#0B1F3A] text-white rounded-[16px] p-5 text-center">
-          <CheckCircle2 className="w-10 h-10 text-[#D4AF37] mx-auto mb-2.5" />
-          <h2 className="text-[20px] font-black">{court.name} đã hoàn thành!</h2>
-          <p className="text-[13px] text-[#C1D0E1] mt-1">
+      <div className="px-4 md:px-6 py-6 flex flex-col gap-4">
+        <div className="bg-navy-950 text-white rounded-card p-5 text-center">
+          <CheckCircle2 className="w-10 h-10 text-gold mx-auto mb-2.5" />
+          <h2 className="font-display text-[26px] font-extrabold">{court.name} đã hoàn thành!</h2>
+          <p className="text-[13px] text-ink-on-dark mt-1">
             Tất cả trận đấu trên {court.name} đã kết thúc. Mở tab Bảng &amp; Nhánh để xem bục trao giải.
           </p>
           <button
             type="button"
             onClick={() => releaseCourt(heldCourtId, deviceId)}
-            className="mt-4 px-4 py-2.5 rounded-[10px] bg-[#1C3B5F] text-white text-[13px] font-extrabold"
+            className="mt-4 min-h-[44px] px-5 py-2.5 rounded-control bg-navy-700 text-white text-[13px] font-extrabold"
           >
             Nhả quyền máy
           </button>
@@ -85,14 +85,13 @@ export const RefereePage: React.FC = () => {
     Boolean(targetCourt.activeDeviceId) && targetCourt.activeDeviceId !== deviceId;
 
   return (
-    <div className="px-4 py-4 flex flex-col gap-4">
+    <div className="px-4 md:px-6 py-4 flex flex-col gap-4">
       <div>
-        <div className="text-[10.5px] font-bold tracking-[0.8px] text-[#50647B] uppercase">
-          KHÓA 1 SÂN = 1 ĐIỆN THOẠI
-        </div>
-        <h1 className="text-[24px] font-black text-[#0B1F3A] mt-0.5">Chế độ Trọng tài</h1>
-        <p className="text-[12.5px] text-[#50647B] mt-0.5">
-          Chọn sân và nhập mã 4 số để nhận máy chấm điểm trực tiếp.
+        <h1 className="font-display text-[30px] font-extrabold text-ink leading-none">
+          Chế độ Trọng tài
+        </h1>
+        <p className="text-[12.5px] text-ink-muted mt-1">
+          Khóa 1 sân = 1 điện thoại · Chọn sân và nhập mã 4 số để nhận máy chấm điểm.
         </p>
       </div>
 
@@ -111,36 +110,38 @@ export const RefereePage: React.FC = () => {
                 setSelectedCourt(id);
                 setErrorMsg(null);
               }}
-              className={`p-3.5 rounded-[13px] border text-left transition-colors ${
+              className={`min-h-[96px] p-3.5 rounded-card border text-left transition-colors ${
                 active
-                  ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white'
-                  : 'bg-white border-[#DCE5EF] text-[#0B1F3A]'
+                  ? 'bg-navy-950 border-navy-950 text-white'
+                  : 'bg-surface border-border text-ink'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[16px] font-black">{c.name}</span>
+                <span className="font-display text-[20px] font-extrabold leading-none">
+                  {c.name}
+                </span>
                 {locked ? (
-                  <Lock className="w-4 h-4 text-[#F59E0B]" />
+                  <Lock className="w-4 h-4 text-handoff" />
                 ) : (
                   <ShieldCheck
-                    className={`w-4 h-4 ${active ? 'text-[#22C55E]' : 'text-[#50647B]'}`}
+                    className={`w-4 h-4 ${active ? 'text-live' : 'text-ink-muted'}`}
                   />
                 )}
               </div>
               <div
-                className={`text-[11px] font-semibold mt-1 truncate ${
-                  active ? 'text-[#C1D0E1]' : 'text-[#50647B]'
+                className={`text-[11.5px] font-semibold mt-1.5 truncate ${
+                  active ? 'text-ink-on-dark' : 'text-ink-muted'
                 }`}
               >
                 {match ? match.label : 'Đã xong tất cả trận'}
               </div>
               <div
-                className={`mt-2 text-[10.5px] font-extrabold ${
+                className={`mt-2 text-[11px] font-extrabold ${
                   locked
-                    ? 'text-[#F59E0B]'
+                    ? 'text-handoff'
                     : active
-                    ? 'text-[#9DF6BF]'
-                    : 'text-[#216646]'
+                    ? 'text-live-dark-ink'
+                    : 'text-live-ink'
                 }`}
               >
                 {locked
@@ -154,8 +155,8 @@ export const RefereePage: React.FC = () => {
 
       {/* Read-only notice if locked by other */}
       {isLockedByOther ? (
-        <div className="bg-[#FFEDCC] border border-[#F59E0B]/40 rounded-[13px] p-4 text-[#714100]">
-          <div className="flex items-center gap-2 font-black text-[14px]">
+        <div className="bg-handoff-bg border border-handoff/40 rounded-card p-4 text-handoff-ink">
+          <div className="flex items-center gap-2 font-extrabold text-[14px]">
             <Lock className="w-4 h-4 shrink-0" />
             <span>{targetCourt.name} đang được giữ bởi máy khác</span>
           </div>
@@ -166,17 +167,17 @@ export const RefereePage: React.FC = () => {
       ) : (
         <form
           onSubmit={handleClaim}
-          className="bg-white border border-[#DCE5EF] rounded-[14px] p-4 flex flex-col gap-3"
+          className="bg-surface border border-border rounded-card p-4 flex flex-col gap-3"
         >
           <div>
             <label
               htmlFor="court-code"
-              className="block text-[11.5px] font-black uppercase tracking-[0.5px] text-[#50647B] mb-1.5"
+              className="block text-[11.5px] font-bold text-ink-muted mb-1.5"
             >
               Mã {targetCourt.name} (4 chữ số)
             </label>
             <div className="relative">
-              <KeyRound className="w-4 h-4 text-[#50647B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <KeyRound className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="court-code"
                 type="tel"
@@ -185,7 +186,7 @@ export const RefereePage: React.FC = () => {
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value)}
                 placeholder="Nhập mã 4 số..."
-                className="w-full pl-10 pr-4 py-3 rounded-[10px] bg-[#F5F8FB] border border-[#DCE5EF] text-[18px] font-black tracking-[4px] text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A]"
+                className="w-full min-h-[48px] pl-10 pr-4 py-3 rounded-control bg-surface-subtle border border-border text-[18px] font-extrabold tracking-[4px] text-ink"
               />
             </div>
           </div>
@@ -193,7 +194,7 @@ export const RefereePage: React.FC = () => {
           <div>
             <label
               htmlFor="device-label"
-              className="block text-[11.5px] font-black uppercase tracking-[0.5px] text-[#50647B] mb-1.5"
+              className="block text-[11.5px] font-bold text-ink-muted mb-1.5"
             >
               Tên gợi nhớ máy (không bắt buộc)
             </label>
@@ -203,12 +204,15 @@ export const RefereePage: React.FC = () => {
               value={labelInput}
               onChange={(e) => setLabelInput(e.target.value)}
               placeholder="VD: iPhone Sân 7"
-              className="w-full px-3.5 py-2.5 rounded-[10px] bg-[#F5F8FB] border border-[#DCE5EF] text-[13.5px] font-semibold text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A]"
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-control bg-surface-subtle border border-border text-[13.5px] font-semibold text-ink"
             />
           </div>
 
           {errorMsg && (
-            <div className="rounded-[9px] bg-[#FBE9E8] text-[#8F2826] px-3 py-2 text-[12px] font-bold">
+            <div
+              role="alert"
+              className="rounded-chip bg-danger-bg text-danger px-3 py-2 text-[12px] font-bold"
+            >
               {errorMsg}
             </div>
           )}
@@ -216,7 +220,7 @@ export const RefereePage: React.FC = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3.5 rounded-[11px] bg-[#0B1F3A] text-white font-black text-[14.5px] active:scale-[0.99] transition-transform disabled:opacity-50"
+            className="w-full min-h-[48px] py-3.5 rounded-control bg-navy-950 text-white font-extrabold text-[14.5px] active:scale-[0.99] transition-transform disabled:opacity-50"
           >
             {submitting ? 'Đang kiểm tra...' : `Vào điều khiển ${targetCourt.name}`}
           </button>

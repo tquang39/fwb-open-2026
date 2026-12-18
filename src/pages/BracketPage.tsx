@@ -14,29 +14,33 @@ export const BracketPage: React.FC = () => {
   const [drawToast, setDrawToast] = useState<string | null>(null);
 
   return (
-    <div className="px-4 py-3.5 flex flex-col gap-3.5">
+    <div className="px-4 md:px-6 py-4 flex flex-col gap-4">
       {/* Page Title + Live Draw CTA */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="text-[10.5px] font-bold tracking-[0.8px] text-[#50647B] uppercase">
-            THỨ HẠNG &amp; VÒNG LOẠI TRỰC TIẾP
-          </div>
-          <h1 className="text-[24px] font-black text-[#0B1F3A] leading-tight mt-0.5">
-            Bảng &amp; Nhánh
+          <h1 className="font-display text-[30px] font-extrabold text-ink leading-none">
+            Bảng &amp; Nhánh đấu
           </h1>
+          <p className="text-[12px] font-medium text-ink-muted mt-1">
+            Thứ hạng vòng bảng &amp; vòng loại trực tiếp
+          </p>
         </div>
         <button
           type="button"
           onClick={() => setOpenDraw(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] bg-[#0B1F3A] text-white text-[12px] font-extrabold shrink-0 active:scale-95 transition-transform"
+          className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-control bg-navy-950 text-white text-[12.5px] font-extrabold shrink-0 active:scale-95 transition-transform"
         >
-          <Dices className="w-3.5 h-3.5 text-[#D4AF37]" />
+          <Dices className="w-4 h-4 text-gold" />
           Bốc thăm bảng
         </button>
       </div>
 
       {drawToast && (
-        <div className="rounded-[10px] bg-[#D7F8E4] border border-[#22C55E]/40 px-3 py-2 text-[12px] font-extrabold text-[#14452F]">
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-control bg-live-mint border border-live/40 px-3.5 py-2.5 text-[12.5px] font-extrabold text-live-ink"
+        >
           {drawToast}
         </div>
       )}
@@ -45,11 +49,13 @@ export const BracketPage: React.FC = () => {
       {isFullPodiumReady && <PodiumCard />}
 
       {/* Group A (4 pairs) & Group B (3 pairs) */}
-      <StandingsTable group="A" />
-      <StandingsTable group="B" />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <StandingsTable group="A" />
+        <StandingsTable group="B" />
+      </div>
 
-      <p className="text-[11px] text-[#50647B] px-1 leading-relaxed">
-        <strong>Thể thức:</strong> Nhất &amp; Nhì mỗi bảng vào Bán kết. Hạng 4 A vs Hạng 3 B tranh Phân hạng (thắng gặp Hạng 3 A tranh Hạng 5–6; thua nhận Hạng 7). <strong>Xếp hạng:</strong> Thắng → Hiệu số → Điểm ghi → Đối đầu.
+      <p className="text-[12px] text-ink-muted px-0.5 leading-relaxed">
+        <strong>Thể thức:</strong> Nhất &amp; Nhì mỗi bảng vào Bán kết. Hạng 4 A gặp Hạng 3 B tranh Phân hạng (thắng gặp Hạng 3 A tranh Hạng 5–6; thua nhận Hạng 7). <strong>Xếp hạng:</strong> Số trận thắng → Hiệu số → Tổng điểm ghi → Đối đầu.
       </p>
 
       {/* Vertical Playoff Bracket */}
