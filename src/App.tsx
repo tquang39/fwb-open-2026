@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AppHeader } from './components/AppHeader';
 import { BottomNav } from './components/BottomNav';
 import { PlayerIdentityModal } from './components/PlayerIdentityModal';
+import { PodiumReadyPushToast } from './components/PodiumReadyBanner';
 import { TournamentProvider, useTournament } from './context/TournamentContext';
 import { BracketPage } from './pages/BracketPage';
 import { LivePage } from './pages/LivePage';
@@ -54,6 +55,7 @@ const AppShell: React.FC = () => {
         </main>
 
         <BottomNav />
+        <PodiumReadyPushToast />
         <PlayerIdentityModal />
       </div>
     </div>
