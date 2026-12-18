@@ -15,7 +15,14 @@ import { isMatchWon, isSetWon } from './badminton';
 import { clearPendingMatchDraft, savePendingMatchDraft } from './device';
 import { db, isFirebaseConfigured } from './firebase';
 import { createFreshSeedData } from './seed';
-import { computeCourtTransitions, computeMatchRefPlan, resolveMatchRules } from './tournament';
+import {
+  applyRound5Court2Promotion,
+  computeCourtTransitions,
+  computeMatchRefPlan,
+  computeRound5Court2Plan,
+  resolveMatchRules,
+  revertRound5Court2PromotionOnDB,
+} from './tournament';
 
 const DEMO_STORAGE_KEY = 'fwb_demo_db_v2';
 const DEMO_CHANNEL_NAME = 'fwb_demo_sync';
@@ -543,6 +550,34 @@ async function applyTransitionUpdates(nextDb: TournamentDB): Promise<Record<stri
   return updates;
 }
 
+function collectRound5MutationUpdates(
+  current: TournamentDB,
+  promoted: ReturnType<typeof applyRound5Court2Promotion>
+): Record<string, unknown> {
+  if (!promoted.applied) return {};
+  const updates: Record<string, unknown> = {};
+
+  for (const mId of promoted.mutatedMatchIds) {
+    current.matches[mId] = promoted.db.matches[mId];
+    updates[`matches/${mId}`] = promoted.db.matches[mId];
+  }
+  if (promoted.mutatedQueues) {
+    current.courts['1'].queue = promoted.db.courts['1'].queue;
+    current.courts['2'].queue = promoted.db.courts['2'].queue;
+    updates['courts/1/queue'] = promoted.db.courts['1'].queue;
+    updates['courts/2/queue'] = promoted.db.courts['2'].queue;
+  }
+
+  return updates;
+}
+
+function maybeApplyRound5AutoPromotion(current: TournamentDB): Record<string, unknown> {
+  const plan = computeRound5Court2Plan(current);
+  if (!plan.candidateMatchId) return {};
+  const promoted = applyRound5Court2Promotion(current, plan.candidateMatchId);
+  return collectRound5MutationUpdates(current, promoted);
+}
+
 export async function finishMatch(
   courtId: CourtId,
   matchId: string,
@@ -576,6 +611,7 @@ export async function finishMatch(
   current.matches[matchId] = finishedMatch;
   clearPendingMatchDraft(matchId);
 
+  const promotionUpdates = maybeApplyRound5AutoPromotion(current);
   const transitionUpdates = await applyTransitionUpdates(current);
 
   if (!isFirebaseConfigured || !db) {
@@ -585,6 +621,7 @@ export async function finishMatch(
 
   await update(ref(db), {
     [`matches/${matchId}`]: finishedMatch,
+    ...promotionUpdates,
     ...transitionUpdates,
   });
 }
@@ -768,6 +805,7 @@ export async function adminUpdateMatch(
     updatedAt: Date.now(),
   };
   current.matches[matchId] = updated;
+  const promotionUpdates = maybeApplyRound5AutoPromotion(current);
   const transitionUpdates = await applyTransitionUpdates(current);
 
   if (!isFirebaseConfigured || !db) {
@@ -777,8 +815,51 @@ export async function adminUpdateMatch(
 
   await update(ref(db), {
     [`matches/${matchId}`]: updated,
+    ...promotionUpdates,
     ...transitionUpdates,
   });
+}
+
+export async function promoteMatchToRound5Court2(
+  matchId: 'm12' | 'm10'
+): Promise<boolean> {
+  const current = await readCurrentDB();
+  const promoted = applyRound5Court2Promotion(current, matchId);
+  if (!promoted.applied) return false;
+
+  const promotionUpdates = collectRound5MutationUpdates(current, promoted);
+  const transitionUpdates = await applyTransitionUpdates(current);
+
+  if (!isFirebaseConfigured || !db) {
+    writeDemoDB(current);
+    return true;
+  }
+
+  await update(ref(db), {
+    ...promotionUpdates,
+    ...transitionUpdates,
+  });
+  return true;
+}
+
+export async function revertRound5Court2Promotion(): Promise<boolean> {
+  const current = await readCurrentDB();
+  const reverted = revertRound5Court2PromotionOnDB(current);
+  if (!reverted.applied) return false;
+
+  const revertUpdates = collectRound5MutationUpdates(current, reverted);
+  const transitionUpdates = await applyTransitionUpdates(current);
+
+  if (!isFirebaseConfigured || !db) {
+    writeDemoDB(current);
+    return true;
+  }
+
+  await update(ref(db), {
+    ...revertUpdates,
+    ...transitionUpdates,
+  });
+  return true;
 }
 
 export async function resetTournament(): Promise<void> {

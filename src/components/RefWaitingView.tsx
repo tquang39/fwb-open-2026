@@ -1,20 +1,33 @@
-import React from 'react';
-import { Clock, Coffee, Unlock } from 'lucide-react';
+import React, { useState } from 'react';
+import { Clock, Sparkles, Unlock, Zap } from 'lucide-react';
 import type { CourtId } from '../types/tournament';
 import { useTournament } from '../context/TournamentContext';
-import { releaseCourt } from '../lib/courtActions';
-import { areDependenciesMet, resolvePair } from '../lib/tournament';
+import { promoteMatchToRound5Court2, releaseCourt } from '../lib/courtActions';
+import {
+  areDependenciesMet,
+  computeRound5Court2Plan,
+  formatPairPlayers,
+  resolvePair,
+} from '../lib/tournament';
+import { GlassButton } from './liquid-glass';
 
 export const RefWaitingView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
   const { db, deviceId } = useTournament();
+  const [promoting, setPromoting] = useState(false);
   const court = db.courts[courtId];
   const nextMatch = court.currentMatchId ? db.matches[court.currentMatchId] : null;
   const depInfo = nextMatch ? areDependenciesMet(nextMatch, db) : null;
+  const round5Plan = computeRound5Court2Plan(db);
 
   const isRound5RestOnCourt2 =
     courtId === '2' &&
     nextMatch?.id === 'm12' &&
     depInfo?.blockingMatchIds.includes('m9');
+
+  const canPromote =
+    isRound5RestOnCourt2 &&
+    (round5Plan.mode === 'ready_promote_m12' || round5Plan.mode === 'ready_promote_m10') &&
+    Boolean(round5Plan.candidateMatchId);
 
   return (
     <div className="px-4 md:px-6 py-5 flex flex-col gap-4">
@@ -32,26 +45,67 @@ export const RefWaitingView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
         </button>
       </div>
 
-      <div className="bg-navy-950 text-white rounded-card p-5 text-center">
+      <div className="liquid-glass-dark liquid-chromatic-rim text-white rounded-card p-5 text-center">
         <div className="size-12 rounded-full bg-navy-700 text-gold flex items-center justify-center mx-auto mb-3">
-          {isRound5RestOnCourt2 ? (
-            <Coffee className="w-6 h-6" />
+          {canPromote ? (
+            <Zap className="w-6 h-6" />
+          ) : isRound5RestOnCourt2 ? (
+            <Sparkles className="w-6 h-6" />
           ) : (
             <Clock className="w-6 h-6" />
           )}
         </div>
 
         <h2 className="font-display text-[24px] font-extrabold leading-tight">
-          {isRound5RestOnCourt2
-            ? `${db.courts['2'].name} nghỉ Lượt 5 (12 phút)`
+          {canPromote
+            ? round5Plan.headline
+            : isRound5RestOnCourt2
+            ? `${db.courts['2'].name} mở giao lưu 12 phút (Lượt 5)`
             : 'Đang chờ sân kia hoàn thành'}
         </h2>
 
         <p className="text-[13px] text-ink-on-dark mt-1.5 leading-relaxed">
           {isRound5RestOnCourt2
-            ? `${db.courts['2'].name} nghỉ Lượt 5 — Chờ trận cuối Bảng A ở ${db.courts['1'].name} hoàn thành để chốt 2 bảng và mở ngay Bán kết 1 & Trận Phân Hạng.`
+            ? round5Plan.reason
             : 'Ngay khi các trận khóa phía dưới kết thúc, màn hình này sẽ tự động chuyển sang Bàn giao kèm tên cặp đấu và trọng tài mới.'}
         </p>
+
+        {canPromote && round5Plan.candidateMatchId && (
+          <div className="mt-4">
+            <GlassButton
+              size="md"
+              material="tinted"
+              disabled={promoting}
+              onClick={async () => {
+                if (!round5Plan.candidateMatchId) return;
+                setPromoting(true);
+                try {
+                  await promoteMatchToRound5Court2(round5Plan.candidateMatchId);
+                } finally {
+                  setPromoting(false);
+                }
+              }}
+              className="w-full rounded-control bg-live text-navy-950 font-extrabold"
+            >
+              Đẩy lên {court.name} đánh ngay
+            </GlassButton>
+          </div>
+        )}
+
+        {isRound5RestOnCourt2 &&
+          !canPromote &&
+          round5Plan.suggestedOpenPlayPairs.length >= 2 && (
+            <div className="mt-4 rounded-control bg-navy-800/90 border border-gold/30 p-3 text-left">
+              <div className="text-[11px] font-extrabold uppercase text-gold">
+                Gợi ý đánh giao lưu (không tính điểm)
+              </div>
+              <div className="text-[13px] font-extrabold text-white mt-1">
+                {formatPairPlayers(round5Plan.suggestedOpenPlayPairs[0])}{' '}
+                <span className="text-ink-on-dark font-semibold">gặp</span>{' '}
+                {formatPairPlayers(round5Plan.suggestedOpenPlayPairs[1])}
+              </div>
+            </div>
+          )}
 
         {depInfo && depInfo.blockingMatchIds.length > 0 && (
           <div className="mt-4 flex flex-col gap-2 text-left">

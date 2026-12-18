@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { createFreshSeedData, DEFAULT_REFEREE_POOL } from '../seed';
 import {
+  applyRound5Court2Promotion,
   computeCourtTransitions,
   computeMatchRefPlan,
   computePodium,
   computeRefCounts,
+  computeRound5Court2Plan,
   computeStandings,
   findPlayerPairId,
+  getEarlyLockedGroupARanks,
   getMatchBusyPairIds,
   resolveMatchRules,
   resolvePair,
+  revertRound5Court2PromotionOnDB,
   suggestNextRef,
   validateRefereePool,
 } from '../tournament';
@@ -231,5 +235,130 @@ describe('7-pair / 15-match tournament logic, 6-referee fixed pool, lateMode & t
     expect(podium.isFullPodiumReady).toBe(true);
     expect(podium.entries).toHaveLength(7);
     expect(podium.entries.every((e) => e.pair !== null)).toBe(true);
+  });
+});
+
+describe('Round 5 Court 2 smart schedule (Solution 3: early promotion + open-play fallback)', () => {
+  const finishMatch = (
+    db: ReturnType<typeof createFreshSeedData>,
+    id: string,
+    winner: 'A' | 'B',
+    a = 21,
+    b = 14
+  ) => {
+    db.matches[id].status = 'finished';
+    db.matches[id].winnerSide = winner;
+    db.matches[id].actualMainRef = db.matches[id].defaultMainRef ?? 'Hiếu';
+    db.matches[id].sets[0] = { a, b, pointHistory: [], initialServe: null };
+  };
+
+  it('promotes m12 (Phân Hạng) to Round 5 Court 2 when A4 is locked 0-3 after R4', () => {
+    const db = createFreshSeedData();
+    // Group A pre-m9: m1(A1>A2), m3(A3>A4), m5(A1>A3), m6(A2>A4), m7(A1>A4) -> A4 is 0-3
+    finishMatch(db, 'm1', 'A');
+    finishMatch(db, 'm3', 'A');
+    finishMatch(db, 'm5', 'A');
+    finishMatch(db, 'm6', 'A');
+    finishMatch(db, 'm7', 'A');
+    // Group B finished: m2(B1>B2), m4(B2>B3), m8(B1>B3) -> B1 2-0, B2 1-1, B3 0-2
+    finishMatch(db, 'm2', 'A');
+    finishMatch(db, 'm4', 'A');
+    finishMatch(db, 'm8', 'A');
+
+    const early = getEarlyLockedGroupARanks(db);
+    expect(early.groupAExceptM9Done).toBe(true);
+    expect(early.lockedRank1?.id).toBe('A1');
+    expect(early.lockedRank4?.id).toBe('A4');
+
+    const planBefore = computeRound5Court2Plan(db);
+    expect(planBefore.mode).toBe('ready_promote_m12');
+    expect(planBefore.candidateMatchId).toBe('m12');
+    expect(planBefore.pairA?.pair?.id).toBe('A4');
+    expect(planBefore.pairB?.pair?.id).toBe('B3');
+
+    const promoted = applyRound5Court2Promotion(db, 'm12');
+    expect(promoted.applied).toBe(true);
+    expect(promoted.db.matches.m12.round).toBe(5);
+    expect(promoted.db.matches.m12.court).toBe(2);
+    expect(promoted.db.matches.m13.round).toBe(6);
+
+    const transitions = computeCourtTransitions(promoted.db);
+    expect(transitions['1'].currentMatchId).toBe('m9');
+    expect(transitions['1'].screenState).toBe('handoff');
+    expect(transitions['2'].currentMatchId).toBe('m12');
+    expect(transitions['2'].screenState).toBe('handoff');
+    expect(transitions['1'].activeRefName).toBeTruthy();
+    expect(transitions['2'].activeRefName).toBeTruthy();
+    expect(transitions['1'].activeRefName).not.toBe(transitions['2'].activeRefName);
+
+    const reverted = revertRound5Court2PromotionOnDB(promoted.db);
+    expect(reverted.applied).toBe(true);
+    expect(reverted.db.matches.m12.round).toBe(6);
+    expect(reverted.db.matches.m13.round).toBe(7);
+  });
+
+  it('promotes m10 (BK1) to Round 5 Court 2 when only A1 is locked 3-0 and A4 is 1-2', () => {
+    const db = createFreshSeedData();
+    // m1(A1>A2), m3(A4>A3), m5(A1>A3), m6(A2>A4), m7(A1>A4) -> A1 is 3-0, A4 is 1-2, A2 1-1, A3 0-2
+    finishMatch(db, 'm1', 'A');
+    finishMatch(db, 'm3', 'B');
+    finishMatch(db, 'm5', 'A');
+    finishMatch(db, 'm6', 'A');
+    finishMatch(db, 'm7', 'A');
+    // Group B finished
+    finishMatch(db, 'm2', 'A');
+    finishMatch(db, 'm4', 'A');
+    finishMatch(db, 'm8', 'A');
+
+    const early = getEarlyLockedGroupARanks(db);
+    expect(early.lockedRank1?.id).toBe('A1');
+    expect(early.lockedRank4).toBeNull();
+
+    const plan = computeRound5Court2Plan(db);
+    expect(plan.mode).toBe('ready_promote_m10');
+    expect(plan.candidateMatchId).toBe('m10');
+    expect(plan.pairA?.pair?.id).toBe('A1');
+    expect(plan.pairB?.pair?.id).toBe('B2');
+
+    const promoted = applyRound5Court2Promotion(db, 'm10');
+    expect(promoted.applied).toBe(true);
+    expect(promoted.db.matches.m10.round).toBe(5);
+    expect(promoted.db.matches.m10.court).toBe(2);
+    expect(promoted.db.matches.m11.round).toBe(6);
+    expect(promoted.db.courts['1'].queue).not.toContain('m10');
+    expect(promoted.db.courts['2'].queue[4]).toBe('m10');
+
+    const transitions = computeCourtTransitions(promoted.db);
+    expect(transitions['2'].currentMatchId).toBe('m10');
+    expect(transitions['2'].screenState).toBe('handoff');
+    expect(transitions['2'].activeRefName).toBeTruthy();
+    expect(transitions['2'].activeRefName).not.toBe(transitions['1'].activeRefName);
+  });
+
+  it('falls back to open-play with idle pairs when Group A is contested before m9', () => {
+    const db = createFreshSeedData();
+    // m1(A1>A2), m3(A3>A4), m5(A3>A1), m6(A2>A4), m7(A4>A1) -> A1 1-2, A4 1-2, A2 1-1, A3 2-0 (or A1 2-1, A4 1-2, A2 1-1, A3 1-1)
+    finishMatch(db, 'm1', 'A'); // A1>A2
+    finishMatch(db, 'm3', 'B'); // A4>A3
+    finishMatch(db, 'm5', 'B'); // A3>A1
+    finishMatch(db, 'm6', 'A'); // A2>A4
+    finishMatch(db, 'm7', 'A'); // A1>A4 -> A1 2-1, A4 1-2, A2 1-1, A3 1-1
+    finishMatch(db, 'm2', 'A');
+    finishMatch(db, 'm4', 'A');
+    finishMatch(db, 'm8', 'A');
+
+    const early = getEarlyLockedGroupARanks(db);
+    expect(early.lockedRank1).toBeNull();
+    expect(early.lockedRank4).toBeNull();
+
+    const plan = computeRound5Court2Plan(db);
+    expect(plan.mode).toBe('open_play_locked');
+    expect(plan.candidateMatchId).toBeNull();
+    expect(plan.suggestedOpenPlayPairs).toHaveLength(2);
+    const suggestedIds = plan.suggestedOpenPlayPairs.map((p) => p.id);
+    expect(suggestedIds).not.toContain('A2');
+    expect(suggestedIds).not.toContain('A3');
+    // B2 rested in Round 4 so should be prioritized first
+    expect(suggestedIds[0]).toBe('B2');
   });
 });

@@ -235,6 +235,18 @@ export function resolvePair(source: string, db: TournamentDB): ResolvedPairResul
         };
       }
     }
+    if (!standing.isComplete && group === 'A') {
+      const early = getEarlyLockedGroupARanks(db);
+      const lockedPair =
+        rank === 1 ? early.lockedRank1 : rank === 4 ? early.lockedRank4 : null;
+      if (lockedPair) {
+        return {
+          pair: lockedPair,
+          placeholder,
+          displayName: formatPairPlayers(lockedPair),
+        };
+      }
+    }
     return { pair: null, placeholder, displayName: placeholder };
   }
 
@@ -736,4 +748,401 @@ export function computePodium(db: TournamentDB): {
   });
 
   return { isFullPodiumReady, entries };
+}
+
+export interface EarlyLockedGroupARanks {
+  groupAExceptM9Done: boolean;
+  lockedRank1: Pair | null;
+  lockedRank4: Pair | null;
+}
+
+const GROUP_A_PRE_M9_IDS = ['m1', 'm3', 'm5', 'm6', 'm7'] as const;
+
+/**
+ * Checks whether Group A rank 1 (3-0) or rank 4 (0-3) is already mathematically
+ * locked after m1, m3, m5, m6, m7 finish, before the final Group A match m9.
+ */
+export function getEarlyLockedGroupARanks(db: TournamentDB): EarlyLockedGroupARanks {
+  const groupAExceptM9Done = GROUP_A_PRE_M9_IDS.every(
+    (id) => db.matches[id]?.status === 'finished'
+  );
+  if (!groupAExceptM9Done || db.matches.m9?.status === 'finished') {
+    return {
+      groupAExceptM9Done,
+      lockedRank1: null,
+      lockedRank4: null,
+    };
+  }
+
+  const standing = computeStandings(
+    'A',
+    db.matches,
+    db.pairs,
+    db.tournament.manualGroupOrder?.A ?? null
+  );
+
+  if (standing.isManualOrder) {
+    return {
+      groupAExceptM9Done: true,
+      lockedRank1: standing.rows[0]?.pair ?? null,
+      lockedRank4: standing.rows[3]?.pair ?? null,
+    };
+  }
+
+  const lockedRank1 =
+    standing.rows.find((r) => r.played === 3 && r.wins === 3)?.pair ?? null;
+  const lockedRank4 =
+    standing.rows.find((r) => r.played === 3 && r.wins === 0)?.pair ?? null;
+
+  return {
+    groupAExceptM9Done: true,
+    lockedRank1,
+    lockedRank4,
+  };
+}
+
+export type Round5Court2Mode =
+  | 'promoted_m12'
+  | 'promoted_m10'
+  | 'ready_promote_m12'
+  | 'ready_promote_m10'
+  | 'open_play_locked'
+  | 'pending_preview'
+  | 'round5_done';
+
+export interface Round5Court2Plan {
+  mode: Round5Court2Mode;
+  candidateMatchId: 'm12' | 'm10' | null;
+  promotedMatchId: 'm12' | 'm10' | null;
+  pairA: ResolvedPairResult | null;
+  pairB: ResolvedPairResult | null;
+  idlePairs: Pair[];
+  suggestedOpenPlayPairs: Pair[];
+  headline: string;
+  reason: string;
+}
+
+export function computeRound5Court2Plan(db: TournamentDB): Round5Court2Plan {
+  const court2Name = db.courts['2']?.name ?? 'Sân 8';
+  const round5Matches = Object.values(db.matches).filter((m) => m.round === 5);
+  const busyRound5PairIds = getMatchBusyPairIds(round5Matches, db);
+
+  const round4Matches = Object.values(db.matches).filter((m) => m.round === 4);
+  const busyRound4PairIds = getMatchBusyPairIds(round4Matches, db);
+
+  // Order idle pairs so pairs who already rested in Round 4 (e.g. B2) appear first
+  const idlePairs = Object.values(db.pairs)
+    .filter((p) => !busyRound5PairIds.has(p.id))
+    .sort((a, b) => {
+      const aRestedR4 = busyRound4PairIds.has(a.id) ? 1 : 0;
+      const bRestedR4 = busyRound4PairIds.has(b.id) ? 1 : 0;
+      if (aRestedR4 !== bRestedR4) return aRestedR4 - bRestedR4;
+      return a.id.localeCompare(b.id);
+    });
+
+  const suggestedOpenPlayPairs = idlePairs.slice(0, 2);
+  const m12 = db.matches.m12;
+  const m10 = db.matches.m10;
+  const m9 = db.matches.m9;
+
+  if (m12?.round === 5 && m12?.court === 2) {
+    const pairA = resolvePair(m12.pairASource, db);
+    const pairB = resolvePair(m12.pairBSource, db);
+    return {
+      mode: 'promoted_m12',
+      candidateMatchId: null,
+      promotedMatchId: 'm12',
+      pairA,
+      pairB,
+      idlePairs,
+      suggestedOpenPlayPairs,
+      headline: `${court2Name} đã đẩy sớm Trận Phân Hạng lên Lượt 5`,
+      reason: `Hạng 4 Bảng A đã chốt sớm trước Trận 9 nên ${court2Name} đánh ngay ${pairA.displayName} gặp ${pairB.displayName} — không bỏ trống sân.`,
+    };
+  }
+
+  if (m10?.round === 5 && m10?.court === 2) {
+    const pairA = resolvePair(m10.pairASource, db);
+    const pairB = resolvePair(m10.pairBSource, db);
+    return {
+      mode: 'promoted_m10',
+      candidateMatchId: null,
+      promotedMatchId: 'm10',
+      pairA,
+      pairB,
+      idlePairs,
+      suggestedOpenPlayPairs,
+      headline: `${court2Name} đã đẩy sớm Bán kết 1 lên Lượt 5`,
+      reason: `Nhất Bảng A đã chốt sớm trước Trận 9 nên ${court2Name} đánh ngay ${pairA.displayName} gặp ${pairB.displayName} — không bỏ trống sân.`,
+    };
+  }
+
+  if (m9?.status === 'finished') {
+    return {
+      mode: 'round5_done',
+      candidateMatchId: null,
+      promotedMatchId: null,
+      pairA: null,
+      pairB: null,
+      idlePairs,
+      suggestedOpenPlayPairs,
+      headline: `${court2Name} đã sẵn sàng vào vòng sau`,
+      reason: 'Vòng bảng đã hoàn tất.',
+    };
+  }
+
+  const stB = computeStandings(
+    'B',
+    db.matches,
+    db.pairs,
+    db.tournament.manualGroupOrder?.B ?? null
+  );
+  const earlyA = getEarlyLockedGroupARanks(db);
+
+  if (stB.isComplete && !stB.hasUnresolvedTie && earlyA.groupAExceptM9Done) {
+    if (earlyA.lockedRank4 && m12?.status === 'upcoming') {
+      const pairA = resolvePair(m12.pairASource, db);
+      const pairB = resolvePair(m12.pairBSource, db);
+      return {
+        mode: 'ready_promote_m12',
+        candidateMatchId: 'm12',
+        promotedMatchId: null,
+        pairA,
+        pairB,
+        idlePairs,
+        suggestedOpenPlayPairs,
+        headline: `Có thể đẩy sớm Trận Phân Hạng lên ${court2Name} Lượt 5`,
+        reason: `${formatPairPlayers(earlyA.lockedRank4)} chắc chắn Hạng 4 Bảng A (0–3) và Bảng B đã chốt Hạng 3. Có thể đánh ngay ${pairA.displayName} gặp ${pairB.displayName}.`,
+      };
+    }
+
+    if (earlyA.lockedRank1 && m10?.status === 'upcoming') {
+      const pairA = resolvePair(m10.pairASource, db);
+      const pairB = resolvePair(m10.pairBSource, db);
+      return {
+        mode: 'ready_promote_m10',
+        candidateMatchId: 'm10',
+        promotedMatchId: null,
+        pairA,
+        pairB,
+        idlePairs,
+        suggestedOpenPlayPairs,
+        headline: `Có thể đẩy sớm Bán kết 1 lên ${court2Name} Lượt 5`,
+        reason: `${formatPairPlayers(earlyA.lockedRank1)} chắc chắn Nhất Bảng A (3–0) và Bảng B đã chốt Nhì B. Có thể đánh ngay ${pairA.displayName} gặp ${pairB.displayName}.`,
+      };
+    }
+
+    return {
+      mode: 'open_play_locked',
+      candidateMatchId: null,
+      promotedMatchId: null,
+      pairA: null,
+      pairB: null,
+      idlePairs,
+      suggestedOpenPlayPairs,
+      headline: `${court2Name} mở giao lưu 12 phút (Lượt 5 · không tính điểm)`,
+      reason:
+        'Bảng A vẫn cần kết quả Trận 9 để chốt thứ hạng Nhất và Hạng 4 (chưa thể đẩy sớm trận chính thức). Mở sân giao lưu cho các cặp đang nghỉ giữ nhịp.',
+    };
+  }
+
+  return {
+    mode: 'pending_preview',
+    candidateMatchId: null,
+    promotedMatchId: null,
+    pairA: null,
+    pairB: null,
+    idlePairs,
+    suggestedOpenPlayPairs,
+    headline: `${court2Name} Lượt 5 · Điều phối thông minh`,
+    reason:
+      'Sau Lượt 4, nếu Nhất A hoặc Hạng 4 A đã chốt chắc chắn trước Trận 9, hệ thống tự đẩy sớm Phân Hạng / BK1 lên sân này. Nếu Bảng A vẫn giằng co, mở sân giao lưu 12 phút cho các cặp rảnh.',
+  };
+}
+
+export interface Round5PromotionResult {
+  applied: boolean;
+  db: TournamentDB;
+  mutatedMatchIds: string[];
+  mutatedQueues: boolean;
+}
+
+/**
+ * Promotes `m12` (Phân Hạng) or `m10` (BK1) into Round 5 Court 2 when its teams
+ * are mathematically locked before m9, cascading m13 or m11 up to Round 6.
+ */
+export function applyRound5Court2Promotion(
+  db: TournamentDB,
+  matchId: 'm12' | 'm10'
+): Round5PromotionResult {
+  if (db.matches.m9?.status === 'finished') {
+    return { applied: false, db, mutatedMatchIds: [], mutatedQueues: false };
+  }
+
+  const plan = computeRound5Court2Plan(db);
+  if (plan.candidateMatchId !== matchId) {
+    return { applied: false, db, mutatedMatchIds: [], mutatedQueues: false };
+  }
+
+  const targetMatch = db.matches[matchId];
+  if (!targetMatch || targetMatch.status !== 'upcoming') {
+    return { applied: false, db, mutatedMatchIds: [], mutatedQueues: false };
+  }
+
+  const nextMatches: Record<string, Match> = { ...db.matches };
+  const nextCourts: Record<CourtId, CourtState> = {
+    '1': { ...db.courts['1'], queue: [...db.courts['1'].queue] },
+    '2': { ...db.courts['2'], queue: [...db.courts['2'].queue] },
+  };
+  const mutatedMatchIds: string[] = [];
+  let mutatedQueues = false;
+
+  if (matchId === 'm12') {
+    nextMatches.m12 = {
+      ...targetMatch,
+      round: 5,
+      court: 2,
+      offsetStartMin: 54,
+      offsetEndMin: 66,
+      dependsOn: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'],
+    };
+    mutatedMatchIds.push('m12');
+
+    if (nextMatches.m13 && nextMatches.m13.status === 'upcoming') {
+      nextMatches.m13 = {
+        ...nextMatches.m13,
+        round: 6,
+        offsetStartMin: 66,
+        offsetEndMin: 79,
+      };
+      mutatedMatchIds.push('m13');
+    }
+  } else {
+    nextMatches.m10 = {
+      ...targetMatch,
+      round: 5,
+      court: 2,
+      offsetStartMin: 54,
+      offsetEndMin: 66,
+      dependsOn: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'],
+    };
+    mutatedMatchIds.push('m10');
+
+    if (nextMatches.m11 && nextMatches.m11.status === 'upcoming') {
+      nextMatches.m11 = {
+        ...nextMatches.m11,
+        round: 6,
+        offsetStartMin: 66,
+        offsetEndMin: 79,
+      };
+      mutatedMatchIds.push('m11');
+    }
+
+    nextCourts['1'].queue = nextCourts['1'].queue.filter((id) => id !== 'm10');
+    if (!nextCourts['2'].queue.includes('m10')) {
+      const m12Idx = nextCourts['2'].queue.indexOf('m12');
+      if (m12Idx >= 0) {
+        nextCourts['2'].queue.splice(m12Idx, 0, 'm10');
+      } else {
+        nextCourts['2'].queue.push('m10');
+      }
+    }
+    mutatedQueues = true;
+  }
+
+  return {
+    applied: true,
+    db: {
+      ...db,
+      matches: nextMatches,
+      courts: nextCourts,
+    },
+    mutatedMatchIds,
+    mutatedQueues,
+  };
+}
+
+/**
+ * Reverts an unstarted Round 5 Court 2 promotion back to the default Round 6/7 schedule.
+ */
+export function revertRound5Court2PromotionOnDB(db: TournamentDB): Round5PromotionResult {
+  const nextMatches: Record<string, Match> = { ...db.matches };
+  const nextCourts: Record<CourtId, CourtState> = {
+    '1': { ...db.courts['1'], queue: [...db.courts['1'].queue] },
+    '2': { ...db.courts['2'], queue: [...db.courts['2'].queue] },
+  };
+  const mutatedMatchIds: string[] = [];
+  let mutatedQueues = false;
+
+  const groupDeps = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'];
+
+  if (nextMatches.m12?.round === 5 && nextMatches.m12.status === 'upcoming') {
+    nextMatches.m12 = {
+      ...nextMatches.m12,
+      round: 6,
+      court: 2,
+      offsetStartMin: 66,
+      offsetEndMin: 79,
+      dependsOn: [...groupDeps],
+    };
+    mutatedMatchIds.push('m12');
+
+    if (nextMatches.m13?.round === 6 && nextMatches.m13.status === 'upcoming') {
+      nextMatches.m13 = {
+        ...nextMatches.m13,
+        round: 7,
+        offsetStartMin: 79,
+        offsetEndMin: 92,
+      };
+      mutatedMatchIds.push('m13');
+    }
+  }
+
+  if (nextMatches.m10?.round === 5 && nextMatches.m10.status === 'upcoming') {
+    nextMatches.m10 = {
+      ...nextMatches.m10,
+      round: 6,
+      court: 1,
+      offsetStartMin: 66,
+      offsetEndMin: 79,
+      dependsOn: [...groupDeps],
+    };
+    mutatedMatchIds.push('m10');
+
+    if (nextMatches.m11?.round === 6 && nextMatches.m11.status === 'upcoming') {
+      nextMatches.m11 = {
+        ...nextMatches.m11,
+        round: 7,
+        offsetStartMin: 79,
+        offsetEndMin: 92,
+      };
+      mutatedMatchIds.push('m11');
+    }
+
+    nextCourts['2'].queue = nextCourts['2'].queue.filter((id) => id !== 'm10');
+    if (!nextCourts['1'].queue.includes('m10')) {
+      const m11Idx = nextCourts['1'].queue.indexOf('m11');
+      if (m11Idx >= 0) {
+        nextCourts['1'].queue.splice(m11Idx, 0, 'm10');
+      } else {
+        nextCourts['1'].queue.push('m10');
+      }
+    }
+    mutatedQueues = true;
+  }
+
+  if (mutatedMatchIds.length === 0) {
+    return { applied: false, db, mutatedMatchIds: [], mutatedQueues: false };
+  }
+
+  return {
+    applied: true,
+    db: {
+      ...db,
+      matches: nextMatches,
+      courts: nextCourts,
+    },
+    mutatedMatchIds,
+    mutatedQueues,
+  };
 }

@@ -229,9 +229,9 @@ export const RulesPage: React.FC = () => {
                     </div>
                   );
                 })}
-                {r === 5 && (
+                {r === 5 && ms.length < 2 && (
                   <div className="text-ink-muted text-[11.5px] italic mt-0.5">
-                    {db.courts['2'].name}: Nghỉ lượt 5 — Chờ trận cuối Bảng A xong để chốt 2 bảng
+                    {db.courts['2'].name}: Tự động đẩy sớm Phân Hạng / BK1 nếu chốt hạng sớm sau Lượt 4; nếu Bảng A chưa ngã ngũ thì mở giao lưu tự do 12 phút.
                   </div>
                 )}
               </div>
