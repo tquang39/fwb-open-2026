@@ -4,7 +4,7 @@ export const PLAYER_PHOTO_MAP: Record<string, string | null> = {
   'Oanh': '/players/oanh.png',
   'Thắng': '/players/thang.png',
   'Ngân': '/players/ngan.png',
-  'Tùng': '/players/tung.JPG',
+  'Tùng': '/players/tung.png',
   'Thương': '/players/thuong.png',
   'Tuấn Anh': null,
   'Hoài': '/players/hoai.png',
