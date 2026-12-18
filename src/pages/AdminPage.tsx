@@ -12,12 +12,20 @@ import {
   RotateCcw,
   Save,
   ShieldAlert,
+  Trophy,
   Unlock,
   Users,
+  Volume2,
 } from 'lucide-react';
 import type { CourtId, CourtScreenState, GroupId, MatchStatus, Side } from '../types/tournament';
 import { GroupDrawModal } from '../components/GroupDrawModal';
+import { MatchWinnerModal } from '../components/MatchWinnerPopup';
 import { useTournament } from '../context/TournamentContext';
+import {
+  buildTestCelebrationPayload,
+  type CelebrationPayload,
+} from '../lib/celebration';
+import { unlockAudioNow } from '../lib/celebrationAudio';
 import {
   adminUpdateMatch,
   finishMatch,
@@ -81,6 +89,8 @@ export const AdminPage: React.FC = () => {
   const [showManualTieSection, setShowManualTieSection] = useState(false);
   const [showMatchesSection, setShowMatchesSection] = useState(false);
   const [openDrawModal, setOpenDrawModal] = useState(false);
+  const [testPopupPayload, setTestPopupPayload] =
+    useState<CelebrationPayload | null>(null);
   const [resetStep, setResetStep] = useState<0 | 1>(0);
   const [resetConfirmText, setResetConfirmText] = useState('');
 
@@ -324,6 +334,53 @@ export const AdminPage: React.FC = () => {
             </section>
           );
         })()}
+
+        {/* 0.75. Test Match Winner Popup & Audio */}
+        <section className="bg-surface border border-border rounded-card p-4 flex flex-col gap-3">
+          <div>
+            <h2 className="text-[15.5px] font-extrabold text-ink flex items-center gap-1.5">
+              <Volume2 className="w-4 h-4 text-ink" />
+              Thử Popup Vinh Danh &amp; Âm thanh
+            </h2>
+            <p className="text-[12px] text-ink-muted mt-0.5">
+              Kiểm tra nhanh popup chúc mừng, âm thanh và rung trên điện thoại trước giờ thi đấu (không làm thay đổi dữ liệu giải).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudioNow();
+                setTestPopupPayload(
+                  buildTestCelebrationPayload(db, 'normal', null)
+                );
+              }}
+              className="min-h-[44px] px-3 py-2.5 rounded-control bg-navy-950 text-white text-[12.5px] font-extrabold inline-flex items-center justify-center gap-1.5 active:scale-[0.99] transition-transform"
+            >
+              <Volume2 className="w-4 h-4 text-gold" />
+              Thử Trận thường
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudioNow();
+                setTestPopupPayload(
+                  buildTestCelebrationPayload(db, 'championship', null)
+                );
+              }}
+              className="min-h-[44px] px-3 py-2.5 rounded-control bg-gold text-navy-950 text-[12.5px] font-extrabold inline-flex items-center justify-center gap-1.5 active:scale-[0.99] transition-transform"
+            >
+              <Trophy className="w-4 h-4" />
+              Thử Chung kết
+            </button>
+          </div>
+
+          <p className="text-[11.5px] text-ink-muted leading-snug">
+            Tự động tắt popup trên 2 máy trọng tài (Sân 7 / Sân 8). Trên iPhone Safari không hỗ trợ rung web nên sẽ tự dùng hiệu ứng rung màn hình + âm thanh.
+          </p>
+        </section>
 
         {/* 1. General Settings + 2. Court Locks side-by-side on desktop */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -825,6 +882,12 @@ export const AdminPage: React.FC = () => {
         open={openDrawModal}
         onClose={() => setOpenDrawModal(false)}
         onSaved={() => showToast('Đã lưu chia bảng & cập nhật lịch!')}
+      />
+
+      <MatchWinnerModal
+        payload={testPopupPayload}
+        onClose={() => setTestPopupPayload(null)}
+        forceSound
       />
     </div>
   );

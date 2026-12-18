@@ -1,10 +1,12 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from './components/AppHeader';
 import { BottomNav } from './components/BottomNav';
+import { MatchWinnerPopup } from './components/MatchWinnerPopup';
 import { PlayerIdentityModal } from './components/PlayerIdentityModal';
 import { PodiumReadyPushToast } from './components/PodiumReadyBanner';
 import { TournamentProvider, useTournament } from './context/TournamentContext';
+import { initAudioUnlockListeners } from './lib/celebrationAudio';
 import { BracketPage } from './pages/BracketPage';
 import { LivePage } from './pages/LivePage';
 import { RefereePage } from './pages/RefereePage';
@@ -18,6 +20,8 @@ const AppShell: React.FC = () => {
   const location = useLocation();
   const { loading } = useTournament();
   const isAdminRoute = location.pathname.startsWith('/admin');
+
+  useEffect(() => initAudioUnlockListeners(), []);
 
   if (isAdminRoute) {
     return (
@@ -55,6 +59,7 @@ const AppShell: React.FC = () => {
         </main>
 
         <BottomNav />
+        <MatchWinnerPopup />
         <PodiumReadyPushToast />
         <PlayerIdentityModal />
       </div>

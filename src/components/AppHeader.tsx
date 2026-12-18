@@ -1,7 +1,13 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardCheck, User, WifiOff } from 'lucide-react';
+import { ClipboardCheck, User, Volume2, VolumeX, WifiOff } from 'lucide-react';
 import { useTournament } from '../context/TournamentContext';
+import {
+  isCelebrationSoundEnabled,
+  setCelebrationSoundEnabled,
+  subscribeCelebrationSound,
+  unlockAudioNow,
+} from '../lib/celebrationAudio';
 import { getPlayersFromPairs } from '../lib/seed';
 import { GlassButton } from './liquid-glass';
 
@@ -16,7 +22,23 @@ export const AppHeader: React.FC = () => {
     openPlayerPicker,
   } = useTournament();
   const [logoError, setLogoError] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
+    isCelebrationSoundEnabled()
+  );
   const tapTimesRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return subscribeCelebrationSound(setSoundEnabled);
+  }, []);
+
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    setCelebrationSoundEnabled(next);
+    setSoundEnabled(next);
+    if (next) {
+      unlockAudioNow();
+    }
+  };
 
   const myPairId = useMemo(
     () =>
@@ -86,6 +108,35 @@ export const AppHeader: React.FC = () => {
             </span>
           )}
 
+          {!isRefereeKiosk && (
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={
+                soundEnabled
+                  ? 'Đang bật âm thanh chúc mừng — chạm để tắt'
+                  : 'Đang tắt âm thanh chúc mừng — chạm để bật'
+              }
+              title={
+                soundEnabled
+                  ? 'Tắt âm thanh chúc mừng'
+                  : 'Bật âm thanh chúc mừng'
+              }
+              className={`size-9 min-h-[36px] min-w-[36px] rounded-full border flex items-center justify-center shrink-0 transition-colors active:scale-95 ${
+                soundEnabled
+                  ? 'bg-white/10 border-white/18 text-gold'
+                  : 'bg-white/5 border-white/12 text-white/45'
+              }`}
+            >
+              {soundEnabled ? (
+                <Volume2 className="w-4 h-4" />
+              ) : (
+                <VolumeX className="w-4 h-4" />
+              )}
+            </button>
+          )}
+
           {/* Quick Player Identity / Referee Kiosk Glass Chip */}
           <GlassButton
             size="sm"
@@ -109,7 +160,7 @@ export const AppHeader: React.FC = () => {
                 ? 'Chế độ máy trọng tài — chạm để đổi'
                 : 'Chọn tên của bạn'
             }
-            className="max-w-[144px] sm:max-w-[188px] !px-3 text-white border border-white/18 bg-white/10"
+            className="max-w-[118px] sm:max-w-[180px] !px-2.5 sm:!px-3 text-white border border-white/18 bg-white/10"
           >
             <span className="truncate">
               {myPlayer ? myPlayer : isRefereeKiosk ? 'Máy sân' : 'Chọn tên'}
