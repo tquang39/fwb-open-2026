@@ -20,6 +20,8 @@ import {
   computeCourtTransitions,
   computeMatchRefPlan,
   computeRound5Court2Plan,
+  getMatchTotalPoints,
+  isCurrentRound5PromotionStillValid,
   resolveMatchRules,
   revertRound5Court2PromotionOnDB,
 } from './tournament';
@@ -578,6 +580,16 @@ function maybeApplyRound5AutoPromotion(current: TournamentDB): Record<string, un
   return collectRound5MutationUpdates(current, promoted);
 }
 
+function syncRound5Promotion(current: TournamentDB): Record<string, unknown> {
+  let updates: Record<string, unknown> = {};
+  if (!isCurrentRound5PromotionStillValid(current)) {
+    const reverted = revertRound5Court2PromotionOnDB(current);
+    updates = { ...updates, ...collectRound5MutationUpdates(current, reverted) };
+  }
+  const promotedUpdates = maybeApplyRound5AutoPromotion(current);
+  return { ...updates, ...promotedUpdates };
+}
+
 export async function finishMatch(
   courtId: CourtId,
   matchId: string,
@@ -611,7 +623,7 @@ export async function finishMatch(
   current.matches[matchId] = finishedMatch;
   clearPendingMatchDraft(matchId);
 
-  const promotionUpdates = maybeApplyRound5AutoPromotion(current);
+  const promotionUpdates = syncRound5Promotion(current);
   const transitionUpdates = await applyTransitionUpdates(current);
 
   if (!isFirebaseConfigured || !db) {
@@ -707,6 +719,7 @@ export async function setManualGroupOrder(
 ): Promise<void> {
   const current = await readCurrentDB();
   current.tournament.manualGroupOrder[group] = order;
+  const promotionUpdates = syncRound5Promotion(current);
   const transitionUpdates = await applyTransitionUpdates(current);
 
   if (!isFirebaseConfigured || !db) {
@@ -716,6 +729,7 @@ export async function setManualGroupOrder(
 
   await update(ref(db), {
     [`tournament/manualGroupOrder/${group}`]: order,
+    ...promotionUpdates,
     ...transitionUpdates,
   });
 }
@@ -804,8 +818,24 @@ export async function adminUpdateMatch(
     ...patch,
     updatedAt: Date.now(),
   };
+
+  if (updated.status !== 'finished') {
+    updated.winnerSide = null;
+  } else if (patch.winnerSide === undefined) {
+    if (patch.sets !== undefined || updated.winnerSide == null) {
+      const pts = getMatchTotalPoints(updated);
+      if (pts.a > pts.b) {
+        updated.winnerSide = 'A';
+      } else if (pts.b > pts.a) {
+        updated.winnerSide = 'B';
+      } else if (patch.sets !== undefined) {
+        updated.winnerSide = null;
+      }
+    }
+  }
+
   current.matches[matchId] = updated;
-  const promotionUpdates = maybeApplyRound5AutoPromotion(current);
+  const promotionUpdates = syncRound5Promotion(current);
   const transitionUpdates = await applyTransitionUpdates(current);
 
   if (!isFirebaseConfigured || !db) {

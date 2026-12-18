@@ -11,6 +11,7 @@ import {
   findPlayerPairId,
   getEarlyLockedGroupARanks,
   getMatchBusyPairIds,
+  isCurrentRound5PromotionStillValid,
   resolveMatchRules,
   resolvePair,
   revertRound5Court2PromotionOnDB,
@@ -360,5 +361,63 @@ describe('Round 5 Court 2 smart schedule (Solution 3: early promotion + open-pla
     expect(suggestedIds).not.toContain('A3');
     // B2 rested in Round 4 so should be prioritized first
     expect(suggestedIds[0]).toBe('B2');
+  });
+
+  it('never mistakes 1st place for 4th place when finished matches have null winnerSide (0-0 T-B)', () => {
+    const db = createFreshSeedData();
+    // Simulate finished status with missing winnerSide (e.g. score edited without winner)
+    ['m1', 'm3', 'm5', 'm6', 'm7', 'm2', 'm4', 'm8'].forEach((id) => {
+      db.matches[id].status = 'finished';
+      db.matches[id].winnerSide = null;
+      db.matches[id].sets[0] = { a: 21, b: 14, pointHistory: [], initialServe: null };
+    });
+
+    const early = getEarlyLockedGroupARanks(db);
+    expect(early.groupAExceptM9Done).toBe(false);
+    expect(early.lockedRank1).toBeNull();
+    expect(early.lockedRank4).toBeNull();
+
+    // Even rank:A:4 must remain unresolved (never resolve to A1!)
+    expect(resolvePair('rank:A:4', db).pair).toBeNull();
+    expect(resolvePair('rank:A:1', db).pair).toBeNull();
+
+    const plan = computeRound5Court2Plan(db);
+    expect(plan.mode).toBe('pending_preview');
+    expect(plan.candidateMatchId).toBeNull();
+  });
+
+  it('excludes A2 and A3 (playing m9) from early Round 5 promotion even under manualGroupOrder', () => {
+    const db = createFreshSeedData();
+    ['m1', 'm3', 'm5', 'm6', 'm7', 'm2', 'm4', 'm8'].forEach((id) => finishMatch(db, id, 'A'));
+    // Admin places A2 1st and A3 4th manually before m9 finishes
+    db.tournament.manualGroupOrder.A = ['A2', 'A1', 'A4', 'A3'];
+
+    const early = getEarlyLockedGroupARanks(db);
+    expect(early.groupAExceptM9Done).toBe(true);
+    expect(early.lockedRank1).toBeNull();
+    expect(early.lockedRank4).toBeNull();
+
+    const plan = computeRound5Court2Plan(db);
+    expect(plan.mode).toBe('open_play_locked');
+    expect(plan.candidateMatchId).toBeNull();
+  });
+
+  it('invalidates promoted m12 if Group A result changes so A4 is no longer locked 4th', () => {
+    const db = createFreshSeedData();
+    ['m1', 'm3', 'm5', 'm6', 'm7', 'm2', 'm4', 'm8'].forEach((id) => finishMatch(db, id, 'A'));
+
+    const promoted = applyRound5Court2Promotion(db, 'm12');
+    expect(promoted.applied).toBe(true);
+    expect(isCurrentRound5PromotionStillValid(promoted.db)).toBe(true);
+
+    // Now edit m6 so A4 beats A2 (A4 becomes 1-2, no longer guaranteed 4th)
+    promoted.db.matches.m6.winnerSide = 'B';
+    promoted.db.matches.m6.sets[0] = { a: 14, b: 21, pointHistory: [], initialServe: null };
+
+    expect(isCurrentRound5PromotionStillValid(promoted.db)).toBe(false);
+    const reverted = revertRound5Court2PromotionOnDB(promoted.db);
+    expect(reverted.applied).toBe(true);
+    expect(reverted.db.matches.m12.round).toBe(6);
+    expect(reverted.db.matches.m13.round).toBe(7);
   });
 });

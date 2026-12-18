@@ -354,11 +354,19 @@ export const MatchTimeline: React.FC = () => {
           </>
         )}
 
-        {!showAll && effectiveRound === 7 && visibleMatches.length === 1 && (
-          <div className="md:col-span-2 rounded-control border border-dashed border-border bg-white/50 p-3 text-[12px] text-ink-muted">
-            Trận Phân Hạng đã đẩy sớm nên lượt này chỉ còn 1 trận Bán kết 2 — {db.courts['2'].name} mở khởi động nhẹ trước khi Chung kết &amp; Tranh Hạng 3 đánh đồng thời ở Lượt 8.
-          </div>
-        )}
+        {!showAll && effectiveRound === 7 && visibleMatches.length === 1 && (() => {
+          const remainingMatch = visibleMatches[0];
+          const busyCourtId = String(remainingMatch.court) as '1' | '2';
+          const freeCourtId: '1' | '2' = busyCourtId === '1' ? '2' : '1';
+          const promotedLabel =
+            round5Plan.mode === 'promoted_m10' ? 'Bán kết 1' : 'Trận Phân Hạng';
+          return (
+            <div className="md:col-span-2 rounded-control border border-dashed border-border bg-white/50 p-3 text-[12px] text-ink-muted">
+              {promotedLabel} đã đẩy sớm lên Lượt 5 nên lượt này chỉ còn {remainingMatch.label} —{' '}
+              {db.courts[freeCourtId].name} mở khởi động nhẹ trước khi Chung kết &amp; Tranh Hạng 3 đánh đồng thời ở Lượt 8.
+            </div>
+          );
+        })()}
       </div>
     </LiquidSurface>
   );

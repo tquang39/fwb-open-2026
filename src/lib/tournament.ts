@@ -763,9 +763,10 @@ const GROUP_A_PRE_M9_IDS = ['m1', 'm3', 'm5', 'm6', 'm7'] as const;
  * locked after m1, m3, m5, m6, m7 finish, before the final Group A match m9.
  */
 export function getEarlyLockedGroupARanks(db: TournamentDB): EarlyLockedGroupARanks {
-  const groupAExceptM9Done = GROUP_A_PRE_M9_IDS.every(
-    (id) => db.matches[id]?.status === 'finished'
-  );
+  const groupAExceptM9Done = GROUP_A_PRE_M9_IDS.every((id) => {
+    const m = db.matches[id];
+    return m?.status === 'finished' && (m.winnerSide === 'A' || m.winnerSide === 'B');
+  });
   if (!groupAExceptM9Done || db.matches.m9?.status === 'finished') {
     return {
       groupAExceptM9Done,
@@ -773,6 +774,11 @@ export function getEarlyLockedGroupARanks(db: TournamentDB): EarlyLockedGroupARa
       lockedRank4: null,
     };
   }
+
+  const m9BusyPairIds = getMatchBusyPairIds(
+    db.matches.m9 ? [db.matches.m9] : [],
+    db
+  );
 
   const standing = computeStandings(
     'A',
@@ -782,17 +788,31 @@ export function getEarlyLockedGroupARanks(db: TournamentDB): EarlyLockedGroupARa
   );
 
   if (standing.isManualOrder) {
+    const rank1Pair = standing.rows[0]?.pair ?? null;
+    const rank4Pair = standing.rows[3]?.pair ?? null;
     return {
       groupAExceptM9Done: true,
-      lockedRank1: standing.rows[0]?.pair ?? null,
-      lockedRank4: standing.rows[3]?.pair ?? null,
+      lockedRank1: rank1Pair && !m9BusyPairIds.has(rank1Pair.id) ? rank1Pair : null,
+      lockedRank4: rank4Pair && !m9BusyPairIds.has(rank4Pair.id) ? rank4Pair : null,
     };
   }
 
   const lockedRank1 =
-    standing.rows.find((r) => r.played === 3 && r.wins === 3)?.pair ?? null;
+    standing.rows.find(
+      (r) =>
+        r.played === 3 &&
+        r.wins === 3 &&
+        r.losses === 0 &&
+        !m9BusyPairIds.has(r.pairId)
+    )?.pair ?? null;
   const lockedRank4 =
-    standing.rows.find((r) => r.played === 3 && r.wins === 0)?.pair ?? null;
+    standing.rows.find(
+      (r) =>
+        r.played === 3 &&
+        r.wins === 0 &&
+        r.losses === 3 &&
+        !m9BusyPairIds.has(r.pairId)
+    )?.pair ?? null;
 
   return {
     groupAExceptM9Done: true,
@@ -984,6 +1004,22 @@ export function applyRound5Court2Promotion(
     return { applied: false, db, mutatedMatchIds: [], mutatedQueues: false };
   }
 
+  const m9BusyPairIds = getMatchBusyPairIds(
+    db.matches.m9 ? [db.matches.m9] : [],
+    db
+  );
+  const pA = plan.pairA?.pair;
+  const pB = plan.pairB?.pair;
+  if (
+    !pA ||
+    !pB ||
+    pA.id === pB.id ||
+    m9BusyPairIds.has(pA.id) ||
+    m9BusyPairIds.has(pB.id)
+  ) {
+    return { applied: false, db, mutatedMatchIds: [], mutatedQueues: false };
+  }
+
   const targetMatch = db.matches[matchId];
   if (!targetMatch || targetMatch.status !== 'upcoming') {
     return { applied: false, db, mutatedMatchIds: [], mutatedQueues: false };
@@ -1145,4 +1181,54 @@ export function revertRound5Court2PromotionOnDB(db: TournamentDB): Round5Promoti
     mutatedMatchIds,
     mutatedQueues,
   };
+}
+
+/**
+ * Verifies whether an unstarted promoted match (m12 or m10 in Round 5 Court 2)
+ * is still mathematically valid after admin edits or manual order changes.
+ */
+export function isCurrentRound5PromotionStillValid(db: TournamentDB): boolean {
+  const m12 = db.matches.m12;
+  const m10 = db.matches.m10;
+  const m9Finished = db.matches.m9?.status === 'finished';
+  const m9BusyPairIds = getMatchBusyPairIds(
+    db.matches.m9 ? [db.matches.m9] : [],
+    db
+  );
+
+  const stB = computeStandings(
+    'B',
+    db.matches,
+    db.pairs,
+    db.tournament.manualGroupOrder?.B ?? null
+  );
+  const earlyA = getEarlyLockedGroupARanks(db);
+
+  if (m12?.round === 5 && m12.court === 2 && m12.status === 'upcoming') {
+    if (!stB.isComplete || stB.hasUnresolvedTie) return false;
+    if (!m9Finished && (!earlyA.groupAExceptM9Done || !earlyA.lockedRank4)) {
+      return false;
+    }
+    const pA = resolvePair(m12.pairASource, db).pair;
+    const pB = resolvePair(m12.pairBSource, db).pair;
+    if (!pA || !pB || pA.id === pB.id) return false;
+    if (!m9Finished && (m9BusyPairIds.has(pA.id) || m9BusyPairIds.has(pB.id))) {
+      return false;
+    }
+  }
+
+  if (m10?.round === 5 && m10.court === 2 && m10.status === 'upcoming') {
+    if (!stB.isComplete || stB.hasUnresolvedTie) return false;
+    if (!m9Finished && (!earlyA.groupAExceptM9Done || !earlyA.lockedRank1)) {
+      return false;
+    }
+    const pA = resolvePair(m10.pairASource, db).pair;
+    const pB = resolvePair(m10.pairBSource, db).pair;
+    if (!pA || !pB || pA.id === pB.id) return false;
+    if (!m9Finished && (m9BusyPairIds.has(pA.id) || m9BusyPairIds.has(pB.id))) {
+      return false;
+    }
+  }
+
+  return true;
 }
