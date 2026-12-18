@@ -3,17 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   ChevronDown,
   ChevronUp,
+  Dices,
   FastForward,
-  Flame,
   Lock,
   RotateCcw,
   Save,
   ShieldAlert,
   Unlock,
+  Users,
 } from 'lucide-react';
-import type { CourtId, GroupId, MatchStatus, Side } from '../types/tournament';
+import type { CourtId, CourtScreenState, GroupId, MatchStatus, Side } from '../types/tournament';
+import { GroupDrawModal } from '../components/GroupDrawModal';
 import { useTournament } from '../context/TournamentContext';
 import {
   adminUpdateMatch,
@@ -22,11 +25,31 @@ import {
   resetTournament,
   setManualGroupOrder,
   skipCourtWaiting,
+  updateRefereePool,
   updateTournamentSettings,
 } from '../lib/courtActions';
-import { computeStandings, formatPairPlayers, resolvePair } from '../lib/tournament';
+import { DEFAULT_REFEREE_POOL } from '../lib/seed';
+import {
+  computeStandings,
+  formatPairPlayers,
+  resolvePair,
+  validateRefereePool,
+} from '../lib/tournament';
 
 const ADMIN_SESSION_KEY = 'fwb_admin_unlocked';
+
+const COURT_STATE_LABEL: Record<CourtScreenState, string> = {
+  handoff: 'Đang bàn giao máy',
+  in_progress: 'Đang chấm điểm',
+  waiting: 'Đang chờ sân kia',
+  completed: 'Đã xong hết trận',
+};
+
+const MATCH_STATUS_LABEL: Record<MatchStatus, string> = {
+  upcoming: 'Chưa đánh',
+  in_progress: 'Đang đánh',
+  finished: 'Đã xong',
+};
 
 export const AdminPage: React.FC = () => {
   const navigate = useNavigate();
@@ -42,14 +65,19 @@ export const AdminPage: React.FC = () => {
   const [startTime, setStartTime] = useState(db.tournament.startTime);
   const [code1, setCode1] = useState(db.courts['1'].code);
   const [code2, setCode2] = useState(db.courts['2'].code);
+  const [draftRefPool, setDraftRefPool] = useState<string[]>(
+    db.tournament.refereePool ?? DEFAULT_REFEREE_POOL
+  );
 
   useEffect(() => {
     setStartTime(db.tournament.startTime);
     setCode1(db.courts['1'].code);
     setCode2(db.courts['2'].code);
-  }, [db.tournament.startTime, db.courts]);
+    setDraftRefPool(db.tournament.refereePool ?? DEFAULT_REFEREE_POOL);
+  }, [db.tournament.startTime, db.tournament.refereePool, db.courts]);
   const [toast, setToast] = useState<string | null>(null);
   const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
+  const [openDrawModal, setOpenDrawModal] = useState(false);
   const [resetStep, setResetStep] = useState<0 | 1>(0);
   const [resetConfirmText, setResetConfirmText] = useState('');
 
@@ -65,7 +93,7 @@ export const AdminPage: React.FC = () => {
       setUnlocked(true);
       setPinError(null);
     } else {
-      setPinError('Mã PIN Admin không đúng.');
+      setPinError('Mã PIN Ban Tổ Chức không đúng.');
     }
   };
 
@@ -75,7 +103,7 @@ export const AdminPage: React.FC = () => {
         <div className="w-full max-w-[360px] bg-[#102A4C] border border-[#1C3B5F] rounded-[16px] p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-black tracking-[0.8px] text-[#D4AF37] uppercase">
-              FWB OPEN 2026 · ADMIN
+              FWB OPEN 2026 · BAN TỔ CHỨC
             </span>
             <button
               type="button"
@@ -88,7 +116,7 @@ export const AdminPage: React.FC = () => {
           </div>
           <h1 className="text-[20px] font-black mb-1">Đăng nhập Ban Tổ Chức</h1>
           <p className="text-[12px] text-[#C1D0E1] mb-4">
-            Nhập mã PIN điều hành giải (mặc định cấu hình trong <code>VITE_ADMIN_PIN</code>).
+            Nhập mã PIN điều hành giải của Ban Tổ Chức để tiếp tục.
           </p>
           <form onSubmit={handleUnlockPin} className="flex flex-col gap-3">
             <input
@@ -96,7 +124,7 @@ export const AdminPage: React.FC = () => {
               inputMode="numeric"
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
-              placeholder="Nhập PIN..."
+              placeholder="Nhập mã PIN..."
               className="w-full px-3.5 py-3 rounded-[10px] bg-[#0B1F3A] border border-[#354E6B] text-[18px] font-black tracking-[4px] text-white focus:outline-none focus:border-[#D4AF37]"
             />
             {pinError && (
@@ -106,7 +134,7 @@ export const AdminPage: React.FC = () => {
               type="submit"
               className="w-full py-3 rounded-[10px] bg-[#D4AF37] text-[#0B1F3A] font-black text-[14px]"
             >
-              Mở khóa /admin
+              Mở khóa quản trị
             </button>
           </form>
         </div>
@@ -127,9 +155,6 @@ export const AdminPage: React.FC = () => {
     db.tournament.manualGroupOrder?.B ?? null
   );
 
-  const m10Or11PastSet1 =
-    (db.matches.m10?.currentSetIndex ?? 0) > 0 || (db.matches.m11?.currentSetIndex ?? 0) > 0;
-
   return (
     <div className="min-h-dvh bg-[#F0F4F8] pb-10">
       {/* Admin Topbar */}
@@ -140,7 +165,7 @@ export const AdminPage: React.FC = () => {
           className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-[#DCE7F5]"
         >
           <ArrowLeft className="w-4 h-4" />
-          Thoát Admin
+          Về trang chủ
         </button>
         <span className="text-[14px] font-black text-[#D4AF37]">ĐIỀU HÀNH GIẢI</span>
         <button
@@ -163,6 +188,122 @@ export const AdminPage: React.FC = () => {
       )}
 
       <div className="max-w-[430px] mx-auto px-4 py-4 flex flex-col gap-4">
+        {/* 0. Sunday Group Draw */}
+        <section className="bg-[#0B1F3A] text-white rounded-[14px] p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-[10.5px] font-black tracking-[0.7px] text-[#D4AF37] uppercase">
+              BỐC THĂM HÔM CHỦ NHẬT
+            </div>
+            <div className="text-[14.5px] font-black mt-0.5">
+              Chia lại Bảng A (4) &amp; Bảng B (3)
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpenDrawModal(true)}
+            className="shrink-0 px-3 py-2 rounded-[10px] bg-[#D4AF37] text-[#0B1F3A] text-[12.5px] font-black inline-flex items-center gap-1.5"
+          >
+            <Dices className="w-4 h-4" />
+            Bốc thăm
+          </button>
+        </section>
+
+        {/* 0.5. Fixed Referee Pool */}
+        {(() => {
+          const refValidation = validateRefereePool(draftRefPool, db);
+          const sortedPairs = Object.values(db.pairs).sort((a, b) => a.id.localeCompare(b.id));
+          const togglePlayer = (name: string) => {
+            setDraftRefPool((prev) =>
+              prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]
+            );
+          };
+
+          return (
+            <section className="bg-white border border-[#DCE5EF] rounded-[14px] p-4 flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[15px] font-black text-[#0B1F3A] flex items-center gap-1.5">
+                    <Users className="w-4 h-4 text-[#0B1F3A]" />
+                    Tổ trọng tài cố định
+                  </h2>
+                  <p className="text-[11.5px] text-[#50647B] mt-0.5">
+                    Chọn 1 người/cặp (tối ưu 6 người ở 6 cặp). Những người còn lại không phải bắt.
+                  </p>
+                </div>
+                <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#E9F0F8] text-[#0B1F3A] text-[11px] font-black">
+                  {draftRefPool.length} người ({refValidation.distinctPairCount}/7 cặp)
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                {sortedPairs.map((pair) => (
+                  <div
+                    key={pair.id}
+                    className="rounded-[10px] bg-[#F8FAFC] border border-[#DCE5EF] p-2 flex items-center gap-2"
+                  >
+                    <span className="px-1.5 py-0.5 rounded bg-[#0B1F3A] text-white text-[10px] font-black shrink-0">
+                      {pair.id}
+                    </span>
+                    <div className="flex-1 grid grid-cols-2 gap-1.5">
+                      {pair.players.map((playerName) => {
+                        const selected = draftRefPool.includes(playerName);
+                        return (
+                          <button
+                            key={playerName}
+                            type="button"
+                            onClick={() => togglePlayer(playerName)}
+                            className={`px-2 py-1.5 rounded-[8px] border text-[11.5px] font-extrabold inline-flex items-center justify-between gap-1 transition-colors ${
+                              selected
+                                ? 'bg-[#0B1F3A] border-[#0B1F3A] text-white'
+                                : 'bg-white border-[#DCE5EF] text-[#50647B]'
+                            }`}
+                          >
+                            <span className="truncate">{playerName}</span>
+                            {selected && <Check className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div
+                className={`rounded-[10px] px-3 py-2 text-[11.5px] font-bold ${
+                  refValidation.status === 'optimal'
+                    ? 'bg-[#D7F8E4] text-[#14452F]'
+                    : refValidation.status === 'warning'
+                    ? 'bg-[#FFEDCC] text-[#714100]'
+                    : 'bg-[#FBE9E8] text-[#8F2826]'
+                }`}
+              >
+                {refValidation.message}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDraftRefPool([...DEFAULT_REFEREE_POOL])}
+                  className="py-2.5 px-3 rounded-[10px] bg-[#E9F0F8] text-[#0B1F3A] text-[12.5px] font-extrabold"
+                >
+                  Mặc định (6 người)
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await updateRefereePool(draftRefPool);
+                    showToast('Đã lưu tổ trọng tài & cập nhật lịch!');
+                  }}
+                  className="py-2.5 px-3 rounded-[10px] bg-[#0B1F3A] text-white text-[12.5px] font-black inline-flex items-center justify-center gap-1.5"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  Lưu tổ trọng tài
+                </button>
+              </div>
+            </section>
+          );
+        })()}
+
         {/* 1. General Settings & Late Mode */}
         <section className="bg-white border border-[#DCE5EF] rounded-[14px] p-4 flex flex-col gap-3">
           <h2 className="text-[15px] font-black text-[#0B1F3A]">
@@ -183,7 +324,7 @@ export const AdminPage: React.FC = () => {
             </div>
             <div>
               <label className="block text-[10.5px] font-bold text-[#50647B] mb-1">
-                Mã Sân 1
+                Mã {db.courts['1'].name}
               </label>
               <input
                 type="text"
@@ -194,7 +335,7 @@ export const AdminPage: React.FC = () => {
             </div>
             <div>
               <label className="block text-[10.5px] font-bold text-[#50647B] mb-1">
-                Mã Sân 2
+                Mã {db.courts['2'].name}
               </label>
               <input
                 type="text"
@@ -220,40 +361,6 @@ export const AdminPage: React.FC = () => {
             <Save className="w-4 h-4" />
             Lưu cấu hình
           </button>
-
-          {/* Late Mode Toggle */}
-          <div className="pt-2 border-t border-[#E8EFF6] flex items-center justify-between gap-3">
-            <div>
-              <div className="text-[13px] font-black text-[#0B1F3A] flex items-center gap-1.5">
-                <Flame className="w-4 h-4 text-[#F59E0B]" />
-                Chế độ chữa cháy (lateMode)
-              </div>
-              <div className="text-[11px] text-[#50647B]">
-                Hạ Chung kết &amp; Tranh 3–4 từ BO3–15 xuống 1 set 21 (max 25)
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={async () => {
-                const next = !db.tournament.lateMode;
-                await updateTournamentSettings({ lateMode: next });
-                showToast(next ? 'Đã BẬT chế độ chữa cháy' : 'Đã TẮT chế độ chữa cháy');
-              }}
-              className={`px-3.5 py-2 rounded-full text-[12px] font-black shrink-0 ${
-                db.tournament.lateMode
-                  ? 'bg-[#F59E0B] text-white'
-                  : 'bg-[#E9F0F8] text-[#50647B]'
-              }`}
-            >
-              {db.tournament.lateMode ? 'ĐANG BẬT' : 'TẮT'}
-            </button>
-          </div>
-
-          {db.tournament.lateMode && m10Or11PastSet1 && (
-            <div className="rounded-[9px] bg-[#FFEDCC] text-[#714100] p-2.5 text-[11.5px] font-bold">
-              Lưu ý: m10/m11 đã sang Ván 2/3 nên hệ thống giữ nguyên BO3 để không sai lệch điểm đang đánh.
-            </div>
-          )}
         </section>
 
         {/* 2. Court Locks & Skip Waiting */}
@@ -270,7 +377,7 @@ export const AdminPage: React.FC = () => {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[13.5px] font-black text-[#0B1F3A]">
-                    {c.name} · <span className="text-[#50647B]">{c.screenState}</span>
+                    {c.name} · <span className="text-[#50647B]">{COURT_STATE_LABEL[c.screenState]}</span>
                   </span>
                   <span className="text-[11px] font-bold text-[#50647B]">
                     {c.activeDeviceId
@@ -289,7 +396,7 @@ export const AdminPage: React.FC = () => {
                     className="py-2 px-2.5 rounded-[8px] bg-white border border-[#DCE5EF] text-[12px] font-extrabold text-[#0B1F3A] inline-flex items-center justify-center gap-1 disabled:opacity-40"
                   >
                     <Unlock className="w-3.5 h-3.5" />
-                    Force Unlock
+                    Gỡ khóa máy
                   </button>
                   <button
                     type="button"
@@ -314,6 +421,9 @@ export const AdminPage: React.FC = () => {
           <h2 className="text-[15px] font-black text-[#0B1F3A]">
             Chốt thứ hạng vòng bảng (khi hòa sạch)
           </h2>
+          <p className="text-[11.5px] text-[#50647B] -mt-1.5">
+            Chỉ cần dùng khi các cặp bằng nhau mọi chỉ số. Bình thường hệ thống tự xếp hạng.
+          </p>
           {(['A', 'B'] as GroupId[]).map((grp) => {
             const st = grp === 'A' ? standingA : standingB;
             const groupPairs = Object.values(db.pairs).filter((p) => p.group === grp);
@@ -346,8 +456,8 @@ export const AdminPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[0, 1, 2].map((pos) => (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {groupPairs.map((_, pos) => (
                     <div key={pos}>
                       <label className="block text-[10px] font-bold text-[#50647B] mb-0.5">
                         Hạng {pos + 1}
@@ -369,7 +479,7 @@ export const AdminPage: React.FC = () => {
                       >
                         {groupPairs.map((p) => (
                           <option key={p.id} value={p.id}>
-                            {p.id} ({p.players[0].split(' ').pop()})
+                            {p.id} ({p.players[0].split(' ').pop()} – {p.players[1].split(' ').pop()})
                           </option>
                         ))}
                       </select>
@@ -381,10 +491,10 @@ export const AdminPage: React.FC = () => {
           })}
         </section>
 
-        {/* 4. Quick Match Editor (11 Matches) */}
+        {/* 4. Quick Match Editor (15 Matches) */}
         <section className="bg-white border border-[#DCE5EF] rounded-[14px] p-4 flex flex-col gap-2.5">
           <h2 className="text-[15px] font-black text-[#0B1F3A]">
-            Can thiệp nhanh 11 trận đấu
+            Can thiệp nhanh 15 trận đấu
           </h2>
           {Object.values(db.matches)
             .sort((a, b) => a.round - b.round || a.court - b.court)
@@ -406,14 +516,14 @@ export const AdminPage: React.FC = () => {
                   >
                     <div className="min-w-0">
                       <div className="text-[12px] font-black text-[#0B1F3A] truncate">
-                        {m.id.toUpperCase()} · {m.label}
+                        Trận {m.id.slice(1)} · {m.label}
                       </div>
                       <div className="text-[11px] text-[#50647B] truncate">
-                        {resA.displayName} vs {resB.displayName} ·{' '}
+                        {resA.displayName} gặp {resB.displayName} ·{' '}
                         <strong>
                           {cSet.a}–{cSet.b}
                         </strong>{' '}
-                        ({m.status})
+                        ({MATCH_STATUS_LABEL[m.status]})
                       </div>
                     </div>
                     {isOpen ? (
@@ -429,12 +539,12 @@ export const AdminPage: React.FC = () => {
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="block text-[10.5px] font-bold text-[#50647B] mb-1">
-                            Điểm Cặp A (Set {m.currentSetIndex + 1})
+                            Điểm Cặp A (Ván {m.currentSetIndex + 1})
                           </label>
                           <input
                             type="number"
                             min={0}
-                            max={30}
+                            max={99}
                             value={cSet.a}
                             onChange={async (e) => {
                               const val = Math.max(0, Number.parseInt(e.target.value || '0', 10));
@@ -447,12 +557,12 @@ export const AdminPage: React.FC = () => {
                         </div>
                         <div>
                           <label className="block text-[10.5px] font-bold text-[#50647B] mb-1">
-                            Điểm Cặp B (Set {m.currentSetIndex + 1})
+                            Điểm Cặp B (Ván {m.currentSetIndex + 1})
                           </label>
                           <input
                             type="number"
                             min={0}
-                            max={30}
+                            max={99}
                             value={cSet.b}
                             onChange={async (e) => {
                               const val = Math.max(0, Number.parseInt(e.target.value || '0', 10));
@@ -503,7 +613,7 @@ export const AdminPage: React.FC = () => {
                             type="button"
                             onClick={async () => {
                               await adminUpdateMatch(m.id, { status: st });
-                              showToast(`Đã đổi ${m.id} -> ${st}`);
+                              showToast(`Đã đổi Trận ${m.id.slice(1)} → ${MATCH_STATUS_LABEL[st]}`);
                             }}
                             className={`px-2.5 py-1.5 rounded-[7px] text-[11px] font-bold border ${
                               m.status === st
@@ -511,7 +621,7 @@ export const AdminPage: React.FC = () => {
                                 : 'bg-[#F8FAFC] text-[#50647B] border-[#DCE5EF]'
                             }`}
                           >
-                            {st}
+                            {MATCH_STATUS_LABEL[st]}
                           </button>
                         ))}
 
@@ -521,11 +631,11 @@ export const AdminPage: React.FC = () => {
                             type="button"
                             onClick={async () => {
                               await finishMatch(String(m.court) as CourtId, m.id, wSide);
-                              showToast(`Force Finish ${m.id}: Thắng ${wSide}`);
+                              showToast(`Đã chốt Trận ${m.id.slice(1)}: Cặp ${wSide} thắng`);
                             }}
                             className="px-2.5 py-1.5 rounded-[7px] bg-[#D7F8E4] text-[#14452F] text-[11px] font-extrabold"
                           >
-                            Force Finish (Thắng {wSide})
+                            Chốt thắng Cặp {wSide}
                           </button>
                         ))}
                       </div>
@@ -557,18 +667,18 @@ export const AdminPage: React.FC = () => {
               className="w-full py-3 rounded-[10px] bg-[#8F2826] text-white text-[13.5px] font-black inline-flex items-center justify-center gap-2"
             >
               <RotateCcw className="w-4 h-4" />
-              Reset dữ liệu giải về 0–0
+              Đặt lại toàn bộ giải về 0–0
             </button>
           ) : (
             <div className="bg-white rounded-[11px] p-3 flex flex-col gap-2.5">
               <p className="text-[12px] font-bold text-[#8F2826]">
-                Xác nhận bước 2: Gõ chữ <code>RESET</code> để xóa toàn bộ điểm test và đưa 11 trận về 0–0:
+                Xác nhận bước 2: Gõ chữ <code>XOA</code> để xóa toàn bộ điểm thử nghiệm và đưa 15 trận về 0–0:
               </p>
               <input
                 type="text"
                 value={resetConfirmText}
                 onChange={(e) => setResetConfirmText(e.target.value)}
-                placeholder="Gõ RESET..."
+                placeholder="Gõ XOA..."
                 className="w-full px-3 py-2 rounded-[8px] border border-[#8F2826]/40 text-[14px] font-black uppercase"
               />
               <div className="grid grid-cols-2 gap-2">
@@ -584,16 +694,16 @@ export const AdminPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  disabled={resetConfirmText.trim().toUpperCase() !== 'RESET'}
+                  disabled={!['XOA', 'XÓA', 'RESET'].includes(resetConfirmText.trim().toUpperCase())}
                   onClick={async () => {
                     await resetTournament();
                     setResetStep(0);
                     setResetConfirmText('');
-                    showToast('Đã reset toàn bộ giải về 0–0!');
+                    showToast('Đã đặt lại toàn bộ giải về 0–0!');
                   }}
                   className="py-2 rounded-[8px] bg-[#8F2826] text-white text-[12.5px] font-black disabled:opacity-40"
                 >
-                  Xác nhận Reset
+                  Xác nhận đặt lại
                 </button>
               </div>
             </div>
@@ -612,6 +722,12 @@ export const AdminPage: React.FC = () => {
           </div>
         </section>
       </div>
+
+      <GroupDrawModal
+        open={openDrawModal}
+        onClose={() => setOpenDrawModal(false)}
+        onSaved={() => showToast('Đã lưu chia bảng & cập nhật lịch!')}
+      />
     </div>
   );
 };

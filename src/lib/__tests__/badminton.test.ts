@@ -81,33 +81,27 @@ describe('badminton BWF doubles engine', () => {
     expect(afterUndo?.positions.B).toEqual([0, 1]);
   });
 
-  it('handles win conditions for 21/23, 21/25, and BO3 15/17', () => {
-    expect(isSetWon(21, 19, 21, 23)).toBe('A');
-    expect(isSetWon(21, 20, 21, 23)).toBeNull();
-    expect(isSetWon(22, 20, 21, 23)).toBe('A');
-    expect(isSetWon(23, 22, 21, 23)).toBe('A');
-    expect(isSetWon(23, 22, 21, 25)).toBeNull();
-    expect(isSetWon(25, 24, 21, 25)).toBe('A');
-
-    expect(isSetWon(15, 13, 15, 17)).toBe('A');
-    expect(isSetWon(16, 15, 15, 17)).toBeNull();
-    expect(isSetWon(17, 16, 15, 17)).toBe('A');
+  it('handles uncapped 21 win-by-2 conditions across all scores', () => {
+    expect(isSetWon(21, 19, 21, null)).toBe('A');
+    expect(isSetWon(21, 20, 21, null)).toBeNull();
+    expect(isSetWon(22, 20, 21, null)).toBe('A');
+    expect(isSetWon(23, 22, 21, null)).toBeNull();
+    expect(isSetWon(25, 24, 21, null)).toBeNull();
+    expect(isSetWon(26, 24, 21, null)).toBe('A');
+    expect(isSetWon(30, 29, 21, null)).toBeNull();
+    expect(isSetWon(31, 29, 21, null)).toBe('A');
 
     expect(
       isMatchWon(
-        [
-          { a: 15, b: 10, pointHistory: [], initialServe: null },
-          { a: 10, b: 15, pointHistory: [], initialServe: null },
-          { a: 15, b: 12, pointHistory: [], initialServe: null },
-        ],
-        3,
-        15,
-        17
+        [{ a: 26, b: 24, pointHistory: [], initialServe: null }],
+        1,
+        21,
+        null
       )
     ).toBe('A');
   });
 
-  it('detects switch sides at 11 (1-set) & 8 (Set 3 BO3), deuce, set/match point & callouts', () => {
+  it('detects switch sides at 11, uncapped deuce, match point & callouts', () => {
     const db = createFreshSeedData();
     const m1 = structuredClone(db.matches.m1);
     m1.sets[0] = {
@@ -119,23 +113,44 @@ describe('badminton BWF doubles engine', () => {
     const alerts11 = checkAlerts(m1, {
       bestOf: 1,
       target: 21,
-      cap: 23,
+      cap: null,
       switchAt: 11,
       isLateModeApplied: false,
     });
     expect(alerts11.shouldSwitchSides).toBe(true);
 
-    // Match point check in Set 1
+    // Match point check at 20-19 and extended deuce 25-24
     m1.sets[0] = { a: 20, b: 19, pointHistory: ['A'], initialServe: null };
     const alertsMP = checkAlerts(m1, {
       bestOf: 1,
       target: 21,
-      cap: 23,
+      cap: null,
       switchAt: 11,
       isLateModeApplied: false,
     });
     expect(alertsMP.setPointSide).toBe('A');
     expect(alertsMP.matchPointSide).toBe('A');
+
+    m1.sets[0] = { a: 25, b: 25, pointHistory: ['A'], initialServe: null };
+    const alertsDeuce25 = checkAlerts(m1, {
+      bestOf: 1,
+      target: 21,
+      cap: null,
+      switchAt: 11,
+      isLateModeApplied: false,
+    });
+    expect(alertsDeuce25.isDeuce).toBe(true);
+    expect(alertsDeuce25.isCapPoint).toBe(false);
+
+    m1.sets[0] = { a: 25, b: 24, pointHistory: ['A'], initialServe: null };
+    const alertsMP25 = checkAlerts(m1, {
+      bestOf: 1,
+      target: 21,
+      cap: null,
+      switchAt: 11,
+      isLateModeApplied: false,
+    });
+    expect(alertsMP25.matchPointSide).toBe('A');
 
     // Callout reads serving team score first
     expect(getScoreCallout(15, 14, 'B')).toBe('14 – 15');

@@ -1,16 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { useTournament } from '../context/TournamentContext';
-import { ALL_PLAYERS } from '../lib/seed';
+import { getPlayersFromPairs } from '../lib/seed';
 import { formatMatchTimeRange, formatOffsetTime } from '../lib/time';
-import { resolvePair, suggestNextRef } from '../lib/tournament';
+import { computeMatchRefPlan, resolvePair } from '../lib/tournament';
 
 const ROUNDS = [
-  { round: 1, offsetMin: 8 },
-  { round: 2, offsetMin: 23 },
-  { round: 3, offsetMin: 38 },
-  { round: 4, offsetMin: 57 },
-  { round: 5, offsetMin: 73 },
-  { round: 6, offsetMin: 88 },
+  { round: 1, offsetMin: 6 },
+  { round: 2, offsetMin: 18 },
+  { round: 3, offsetMin: 30 },
+  { round: 4, offsetMin: 42 },
+  { round: 5, offsetMin: 54 },
+  { round: 6, offsetMin: 66 },
+  { round: 7, offsetMin: 79 },
+  { round: 8, offsetMin: 92 },
 ];
 
 export const MatchTimeline: React.FC = () => {
@@ -21,21 +23,23 @@ export const MatchTimeline: React.FC = () => {
     const c1 = db.courts['1'].currentMatchId ? db.matches[db.courts['1'].currentMatchId]?.round : null;
     const c2 = db.courts['2'].currentMatchId ? db.matches[db.courts['2'].currentMatchId]?.round : null;
     if (c1 && c2) return Math.min(c1, c2);
-    return c1 ?? c2 ?? 6;
+    return c1 ?? c2 ?? 8;
   }, [db.courts, db.matches]);
 
   const [selectedRound, setSelectedRound] = useState<number | null>(null);
   const effectiveRound = selectedRound ?? activeRound;
 
   const myPairId = useMemo(
-    () => ALL_PLAYERS.find((p) => p.name === myPlayer)?.pairId ?? null,
-    [myPlayer]
+    () => getPlayersFromPairs(db.pairs).find((p) => p.name === myPlayer)?.pairId ?? null,
+    [db.pairs, myPlayer]
   );
 
   const allMatches = useMemo(
     () => Object.values(db.matches).sort((a, b) => a.round - b.round || a.court - b.court),
     [db.matches]
   );
+
+  const refPlan = useMemo(() => computeMatchRefPlan(db), [db]);
 
   const visibleMatches = useMemo(() => {
     if (showAll) return allMatches;
@@ -63,16 +67,16 @@ export const MatchTimeline: React.FC = () => {
                 : 'bg-[#E9F0F8] text-[#0B1F3A]'
             }`}
           >
-            {showAll ? 'Theo lượt' : 'Xem 6 lượt'}
+            {showAll ? 'Theo lượt' : 'Xem 8 lượt'}
           </button>
           <span className="text-[10.5px] font-bold tracking-[0.5px] text-[#50647B] uppercase tabular-nums">
-            LƯỢT 0{effectiveRound} / 06
+            LƯỢT 0{effectiveRound} / 08
           </span>
         </div>
       </div>
 
-      {/* 6-round Figma selector strip */}
-      <div className="grid grid-cols-6 gap-1.5 mb-3">
+      {/* 8-round selector strip (2 rows x 4) */}
+      <div className="grid grid-cols-4 gap-1.5 mb-3">
         {ROUNDS.map(({ round, offsetMin }) => {
           const st = getRoundStatus(round);
           const isSelected = !showAll && effectiveRound === round;
@@ -121,22 +125,16 @@ export const MatchTimeline: React.FC = () => {
         {visibleMatches.map((m) => {
           const resA = resolvePair(m.pairASource, db);
           const resB = resolvePair(m.pairBSource, db);
-          const refRes = resolvePair(m.refPairSource, db);
-          const suggestedRef = suggestNextRef(m, db);
+          const assignedRef = m.actualMainRef ?? refPlan[m.id] ?? null;
           const isFinished = m.status === 'finished';
           const isLive = m.status === 'in_progress';
           const isMine =
-            Boolean(myPairId) &&
-            (resA.pair?.id === myPairId ||
-              resB.pair?.id === myPairId ||
-              refRes.pair?.id === myPairId);
+            (Boolean(myPairId) &&
+              (resA.pair?.id === myPairId || resB.pair?.id === myPairId)) ||
+            (Boolean(myPlayer) && assignedRef === myPlayer);
 
           const scoreSummary = m.sets.map((s) => `${s.a}–${s.b}`).join(', ');
-          const refLabel = m.actualMainRef
-            ? `${m.actualMainRef} · ${m.actualAssistantRef ?? ''}`
-            : suggestedRef.mainRef
-            ? `${suggestedRef.mainRef} · ${suggestedRef.assistantRef ?? ''}`
-            : refRes.placeholder;
+          const refLabel = assignedRef ?? 'Tổ trọng tài (chờ chốt cặp)';
 
           return (
             <div
@@ -153,7 +151,7 @@ export const MatchTimeline: React.FC = () => {
             >
               <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-[#50647B]">
                 <span>
-                  Sân {m.court} · {m.label}
+                  {db.courts[String(m.court) as '1' | '2'].name} · {m.label}
                 </span>
                 <span className="tabular-nums">
                   {formatMatchTimeRange(db.tournament.startTime, m.offsetStartMin, m.offsetEndMin)}
@@ -198,7 +196,7 @@ export const MatchTimeline: React.FC = () => {
 
         {!showAll && effectiveRound === 5 && (
           <div className="rounded-[10px] border border-dashed border-[#DCE5EF] bg-[#F8FAFC] p-2.5 text-[11.5px] text-[#50647B] italic">
-            Sân 2 nghỉ lượt 5 — 4 cặp Bán kết hồi sức 15 phút &amp; cổ vũ Tranh Hạng 5–6.
+            {db.courts['2'].name} nghỉ lượt 5 — Chờ trận cuối Bảng A (m9) hoàn thành để chốt 2 bảng vào Bán kết &amp; Phân hạng.
           </div>
         )}
       </div>

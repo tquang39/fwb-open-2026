@@ -160,7 +160,7 @@ export const RefereePage: React.FC = () => {
             <span>{targetCourt.name} đang được giữ bởi máy khác</span>
           </div>
           <p className="text-[12.5px] mt-1 leading-relaxed">
-            Thiết bị giữ sân: <strong>{targetCourt.activeDeviceLabel || 'Máy trọng tài'}</strong>. Bạn chỉ có thể xem tỉ số trực tiếp ở tab <strong>Sân Live</strong>. Nếu máy kia hết pin, hãy bấm &quot;Nhả máy&quot; trên máy đó hoặc dùng <strong>Force Unlock</strong> trong <code>/admin</code>.
+            Thiết bị giữ sân: <strong>{targetCourt.activeDeviceLabel || 'Máy trọng tài'}</strong>. Bạn chỉ có thể xem tỉ số trực tiếp ở tab <strong>Sân Live</strong>. Nếu máy kia hết pin, hãy bấm &quot;Nhả máy&quot; trên máy đó hoặc dùng <strong>Gỡ khóa máy</strong> trong trang Ban Tổ Chức.
           </p>
         </div>
       ) : (
@@ -202,7 +202,7 @@ export const RefereePage: React.FC = () => {
               type="text"
               value={labelInput}
               onChange={(e) => setLabelInput(e.target.value)}
-              placeholder="VD: iPhone Sân 1"
+              placeholder="VD: iPhone Sân 7"
               className="w-full px-3.5 py-2.5 rounded-[10px] bg-[#F5F8FB] border border-[#DCE5EF] text-[13.5px] font-semibold text-[#0B1F3A] focus:outline-none focus:border-[#0B1F3A]"
             />
           </div>

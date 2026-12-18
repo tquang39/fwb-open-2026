@@ -51,7 +51,7 @@ export interface Match {
   actualAssistantRef: string | null;
   bestOf: 1 | 3;
   target: number;
-  cap: number;
+  cap: number | null;
   switchAt: number;
   status: MatchStatus;
   courtFlipped: boolean;
@@ -81,6 +81,7 @@ export interface TournamentConfig {
   date: string;
   startTime: string;
   lateMode: boolean;
+  refereePool: string[];
   manualGroupOrder: {
     A: string[] | null;
     B: string[] | null;
@@ -97,7 +98,7 @@ export interface TournamentDB {
 export interface MatchRules {
   bestOf: 1 | 3;
   target: number;
-  cap: number;
+  cap: number | null;
   switchAt: number;
   isLateModeApplied: boolean;
 }

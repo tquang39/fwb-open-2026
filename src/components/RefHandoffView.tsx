@@ -2,14 +2,20 @@ import React, { useState } from 'react';
 import { ArrowRight, ArrowLeftRight, Clock, Unlock } from 'lucide-react';
 import type { CourtId, InitialServe } from '../types/tournament';
 import { useTournament } from '../context/TournamentContext';
-import { releaseCourt, startMatch, swapCourtRefs } from '../lib/courtActions';
-import { resolveMatchRules, resolvePair } from '../lib/tournament';
+import { releaseCourt, setCourtRef, startMatch } from '../lib/courtActions';
+import {
+  computeRefCounts,
+  getAvailableRefCandidates,
+  resolveMatchRules,
+  resolvePair,
+} from '../lib/tournament';
 import { ServeSetupModal } from './ServeSetupModal';
 import { ShuttleIcon } from './ShuttleIcon';
 
 export const RefHandoffView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
   const { db, deviceId } = useTournament();
   const [openServeModal, setOpenServeModal] = useState(false);
+  const [showRefPicker, setShowRefPicker] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const court = db.courts[courtId];
@@ -20,13 +26,15 @@ export const RefHandoffView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
   const resB = resolvePair(match.pairBSource, db);
   const rules = resolveMatchRules(match, db.tournament.lateMode);
 
-  const mainRef = court.activeRefName || 'Trọng tài chính';
-  const assistantRef = court.assistantRefName || 'Trọng tài phụ';
+  const mainRef = court.activeRefName || 'Chưa chọn trọng tài';
+  const refCounts = computeRefCounts(db.matches);
+  const candidates = getAvailableRefCandidates(match, db);
 
-  const handleSwapRefs = async () => {
+  const handleSelectRef = async (refName: string) => {
     setBusy(true);
     try {
-      await swapCourtRefs(courtId);
+      await setCourtRef(courtId, refName);
+      setShowRefPicker(false);
     } finally {
       setBusy(false);
     }
@@ -71,51 +79,108 @@ export const RefHandoffView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
           Bàn giao trọng tài
         </h1>
         <p className="text-[12.5px] text-[#50647B] mt-0.5">
-          {match.label} ·{' '}
-          {rules.bestOf === 3
-            ? `BO3 chạm ${rules.target} (max ${rules.cap})`
-            : `1 set chạm ${rules.target} (max ${rules.cap})`}
+          {match.label} · 1 ván chạm {rules.target} (cách 2, không giới hạn tối đa)
         </p>
       </div>
 
-      {/* Giant Referee Panel (matching Figma 03) */}
+      {/* Giant Referee Panel (Single Fixed Referee) */}
       <div className="bg-[#0B1F3A] rounded-[16px] p-4 text-white shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <span className="text-[10.5px] font-black tracking-[0.8px] text-[#C1D0E1] uppercase">
-            TỔ TRỌNG TÀI
+            TỔ TRỌNG TÀI CỐ ĐỊNH
           </span>
           <ShuttleIcon className="w-4 h-4 text-[#D4AF37]" />
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          <div className="bg-[#173453] rounded-[12px] px-3.5 py-3">
-            <div className="text-[10px] font-black tracking-[0.8px] text-[#D4AF37] uppercase">
-              CHÍNH (CẦM MÁY)
-            </div>
-            <div className="text-[26px] font-black text-white leading-tight mt-0.5 truncate">
-              {mainRef}
-            </div>
+        <div className="bg-[#173453] rounded-[12px] px-3.5 py-3.5">
+          <div className="text-[10px] font-black tracking-[0.8px] text-[#D4AF37] uppercase">
+            TRỌNG TÀI BẤM MÁY
           </div>
-
-          <div className="bg-[#173453] rounded-[12px] px-3.5 py-3">
-            <div className="text-[10px] font-black tracking-[0.8px] text-[#C1D0E1] uppercase">
-              PHỤ (BẮT VẠCH)
-            </div>
-            <div className="text-[22px] font-black text-white leading-tight mt-0.5 truncate">
-              {assistantRef}
-            </div>
+          <div className="text-[28px] font-black text-white leading-tight mt-0.5 truncate">
+            {mainRef}
           </div>
         </div>
 
         <button
           type="button"
           disabled={busy}
-          onClick={handleSwapRefs}
+          onClick={() => setShowRefPicker((prev) => !prev)}
           className="mt-3 w-full py-2.5 rounded-[10px] bg-[#1C3B5F] hover:bg-[#203E5D] text-white text-[13px] font-extrabold inline-flex items-center justify-center gap-2 transition-colors"
         >
           <ArrowLeftRight className="w-4 h-4" />
-          Đổi vai trò
+          {showRefPicker ? 'Đóng danh sách đổi' : 'Đổi người bấm nhanh'}
         </button>
+
+        {showRefPicker && (
+          <div className="mt-3 pt-3 border-t border-[#1C3B5F] flex flex-col gap-2.5">
+            <div>
+              <div className="text-[10.5px] font-black tracking-[0.5px] text-[#9DF6BF] uppercase mb-1.5">
+                Trong tổ trọng tài (đang rảnh)
+              </div>
+              {candidates.poolFree.length > 0 ? (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {candidates.poolFree.map((name) => {
+                    const active = name === court.activeRefName;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleSelectRef(name)}
+                        className={`px-2.5 py-2 rounded-[9px] text-left transition-colors ${
+                          active
+                            ? 'bg-[#D4AF37] text-[#0B1F3A]'
+                            : 'bg-[#152E4A] text-white hover:bg-[#1C3B5F]'
+                        }`}
+                      >
+                        <div className="text-[12.5px] font-extrabold truncate">{name}</div>
+                        <div
+                          className={`text-[10.5px] font-bold ${
+                            active ? 'text-[#0B1F3A]/80' : 'text-[#C1D0E1]'
+                          }`}
+                        >
+                          {refCounts[name] ?? 0} trận
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-[11.5px] text-[#C1D0E1]">
+                  Không còn thành viên tổ trọng tài nào rảnh ở lượt này.
+                </div>
+              )}
+            </div>
+
+            {candidates.backupFree.length > 0 && (
+              <div>
+                <div className="text-[10.5px] font-black tracking-[0.5px] text-[#C1D0E1] uppercase mb-1.5">
+                  Dự phòng ngoài tổ (đang rảnh)
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {candidates.backupFree.map((name) => {
+                    const active = name === court.activeRefName;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleSelectRef(name)}
+                        className={`px-2.5 py-1.5 rounded-[8px] text-[11.5px] font-bold ${
+                          active
+                            ? 'bg-[#D4AF37] text-[#0B1F3A]'
+                            : 'bg-[#152E4A] text-[#DCE7F5] hover:bg-[#1C3B5F]'
+                        }`}
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Players */}
@@ -123,7 +188,7 @@ export const RefHandoffView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
         <div className="flex items-center justify-between mb-2">
           <span className="text-[14px] font-black text-[#0B1F3A]">Cặp thi đấu</span>
           <span className="text-[10.5px] font-bold tracking-[0.6px] text-[#50647B] uppercase">
-            {match.round <= 3 ? 'VÒNG BẢNG' : 'PLAYOFF'}
+            {match.round <= 5 ? 'VÒNG BẢNG' : 'VÒNG LOẠI & PHÂN HẠNG'}
           </span>
         </div>
 

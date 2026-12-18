@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { Award, BookOpen, Flame, Sparkles, TrendingUp, Users } from 'lucide-react';
 import { PocketRulesModal } from '../components/PocketRulesModal';
 import { useTournament } from '../context/TournamentContext';
-import { ALL_PLAYERS, MEDAL_STRUCTURE } from '../lib/seed';
+import { getPlayersFromPairs, MEDAL_STRUCTURE } from '../lib/seed';
 import { computeFunStats } from '../lib/stats';
 import { formatMatchTimeRange } from '../lib/time';
-import { computeRefCounts, resolvePair, suggestNextRef } from '../lib/tournament';
+import { computeMatchRefPlan, computeRefCounts } from '../lib/tournament';
 
 export const RulesPage: React.FC = () => {
   const { db } = useTournament();
@@ -16,7 +16,14 @@ export const RulesPage: React.FC = () => {
 
   const funStats = computeFunStats(db);
   const refCounts = computeRefCounts(db.matches);
-  const rounds = [1, 2, 3, 4, 5, 6];
+  const refPlan = computeMatchRefPlan(db);
+  const refPool = db.tournament.refereePool ?? [];
+  const playersList = getPlayersFromPairs(db.pairs);
+  const displayedRefPlayers = playersList.filter(
+    (p) => refPool.includes(p.name) || (refCounts[p.name] ?? 0) > 0
+  );
+  const nonRefCount = Math.max(0, playersList.length - refPool.length);
+  const rounds = [1, 2, 3, 4, 5, 6, 7, 8];
 
   const handleFooterSecretTap = () => {
     const now = Date.now();
@@ -124,32 +131,29 @@ export const RulesPage: React.FC = () => {
       {/* Format Summary */}
       <section className="bg-white border border-[#DCE5EF] rounded-[13px] p-3.5">
         <h2 className="text-[15px] font-black text-[#0B1F3A] mb-2">
-          Thể thức &amp; Luật tính điểm (11 trận)
+          Thể thức &amp; Luật tính điểm (15 trận · 8 lượt)
         </h2>
         <ul className="text-[12.5px] text-[#50647B] flex flex-col gap-1.5 leading-relaxed">
           <li>
-            • <strong className="text-[#0B1F3A]">6 cặp (2 bảng A/B):</strong> Vòng tròn 1 lượt (6 trận), mỗi cặp đánh tối thiểu 3 trận, vào BK đánh 4 trận.
+            • <strong className="text-[#0B1F3A]">7 cặp (Bảng A 4 cặp · Bảng B 3 cặp):</strong> Vòng tròn 1 lượt (9 trận vòng bảng), sau đó chia nhánh Tranh Cúp (Top 1–4) và nhánh Phân hạng (Hạng 5–6–7). Ai cũng có huy chương!
           </li>
           <li>
-            • <strong className="text-[#0B1F3A]">Vòng bảng, Bán kết, Tranh 5–6:</strong> 1 set chạm 21 (cách 2, tối đa 23; chạm 11 đổi sân).
+            • <strong className="text-[#0B1F3A]">Toàn bộ 15 trận (Vòng bảng, Bán kết, Phân hạng, Tranh 3–4 &amp; Chung kết):</strong> Đều đánh 1 ván chạm 21, cách 2 điểm để thắng và không giới hạn điểm tối đa (không đánh BO3).
           </li>
           <li>
-            • <strong className="text-[#0B1F3A]">Chung kết &amp; Tranh 3–4:</strong> BO3 chạm 15 (cách 2, tối đa 17; chạm 8 đổi sân ở set 3).
-          </li>
-          <li>
-            • <strong className="text-[#0B1F3A]">Chế độ chữa cháy:</strong> Nếu trễ giờ, <code>/admin</code> hạ Chung kết &amp; Tranh 3–4 về 1 set chạm 21 (max 25).
+            • <strong className="text-[#0B1F3A]">Đổi bên sân:</strong> Khi có cặp đầu tiên chạm 11 điểm, hai đội đổi bên sân.
           </li>
         </ul>
       </section>
 
-      {/* 12 Medals Table */}
+      {/* 14 Medals Table */}
       <section className="bg-white border border-[#DCE5EF] rounded-[13px] overflow-hidden">
         <div className="bg-[#FFFAE9] border-b border-[#F6DF8D] px-3.5 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2 font-black text-[14px] text-[#0B1F3A]">
             <Award className="w-4 h-4 text-[#9B710C]" />
-            <span>Cơ cấu 12 huy chương</span>
+            <span>Cơ cấu 14 huy chương</span>
           </div>
-          <span className="text-[10.5px] font-black text-[#493500]">2V · 2B · 8Đ</span>
+          <span className="text-[10.5px] font-black text-[#493500]">2V · 2B · 10Đ</span>
         </div>
 
         <div className="divide-y divide-[#E8EFF6]">
@@ -180,12 +184,15 @@ export const RulesPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 6-Round Referee Rotation */}
+      {/* 8-Round Referee Assignment */}
       <section className="bg-white border border-[#DCE5EF] rounded-[13px] overflow-hidden">
         <div className="px-3.5 py-2.5 bg-[#F5F8FB] border-b border-[#DCE5EF]">
           <h2 className="text-[14px] font-black text-[#0B1F3A]">
-            Bảng xoay tua trọng tài 6 lượt
+            Lịch phân công Tổ trọng tài (8 lượt)
           </h2>
+          <p className="text-[11px] font-semibold text-[#50647B] mt-0.5 leading-snug">
+            {refPool.length} trọng tài cố định: <strong className="text-[#0B1F3A]">{refPool.join(', ')}</strong> · {nonRefCount} VĐV còn lại không phải bắt.
+          </p>
         </div>
         <div className="divide-y divide-[#E8EFF6]">
           {rounds.map((r) => {
@@ -208,22 +215,16 @@ export const RulesPage: React.FC = () => {
                   )}
                 </div>
                 {ms.map((m) => {
-                  const refRes = resolvePair(m.refPairSource, db);
-                  const sug = suggestNextRef(m, db);
-                  const display = m.actualMainRef
-                    ? `${m.actualMainRef} (Chính) · ${m.actualAssistantRef ?? ''}`
-                    : sug.mainRef
-                    ? `${sug.mainRef} (Chính) · ${sug.assistantRef ?? ''}`
-                    : refRes.placeholder;
+                  const display = m.actualMainRef ?? refPlan[m.id] ?? 'Tổ trọng tài (chờ chốt cặp)';
                   return (
                     <div key={m.id} className="text-[#50647B] text-[11.5px] mt-0.5">
-                      <strong className="text-[#0B1F3A]">Sân {m.court}:</strong> Tài {display}
+                      <strong className="text-[#0B1F3A]">{db.courts[String(m.court) as '1' | '2'].name}:</strong> Trọng tài {display}
                     </div>
                   );
                 })}
                 {r === 5 && (
                   <div className="text-[#50647B] text-[11.5px] italic mt-0.5">
-                    Sân 2: Nghỉ lượt 5 — Chờ kết quả Tranh 5–6
+                    {db.courts['2'].name}: Nghỉ lượt 5 — Chờ trận cuối Bảng A (m9) xong để chốt 2 bảng
                   </div>
                 )}
               </div>
@@ -235,17 +236,17 @@ export const RulesPage: React.FC = () => {
       {/* Main Ref Count Summary */}
       <section className="bg-white border border-[#DCE5EF] rounded-[13px] p-3.5">
         <h2 className="text-[14px] font-black text-[#0B1F3A] mb-2">
-          Số lần cầm máy trọng tài chính
+          Số trận cầm máy (Tổ trọng tài)
         </h2>
         <div className="grid grid-cols-2 gap-1.5 text-[11.5px]">
-          {ALL_PLAYERS.map((p) => (
+          {displayedRefPlayers.map((p) => (
             <div
               key={p.name}
               className="flex items-center justify-between px-2.5 py-1.5 rounded-[8px] bg-[#F5F8FB]"
             >
               <span className="font-bold text-[#0B1F3A] truncate">{p.name}</span>
               <span className="font-black text-[#216646] tabular-nums">
-                {refCounts[p.name] ?? 0}
+                {refCounts[p.name] ?? 0} trận
               </span>
             </div>
           ))}

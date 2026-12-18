@@ -5,6 +5,7 @@ import type {
   GroupId,
   InitialServe,
   Match,
+  Pair,
   PositionOverride,
   SetData,
   Side,
@@ -14,9 +15,9 @@ import { isMatchWon, isSetWon } from './badminton';
 import { clearPendingMatchDraft, savePendingMatchDraft } from './device';
 import { db, isFirebaseConfigured } from './firebase';
 import { createFreshSeedData } from './seed';
-import { computeCourtTransitions, resolveMatchRules } from './tournament';
+import { computeCourtTransitions, computeMatchRefPlan, resolveMatchRules } from './tournament';
 
-const DEMO_STORAGE_KEY = 'fwb_demo_db_v1';
+const DEMO_STORAGE_KEY = 'fwb_demo_db_v2';
 const DEMO_CHANNEL_NAME = 'fwb_demo_sync';
 
 export type ClaimCourtResult =
@@ -43,6 +44,36 @@ export function normalizeTournamentDB(raw: Partial<TournamentDB> | null | undefi
     return fresh;
   }
 
+  // Auto-upgrade legacy 6-pair / 11-match DB if no matches have started yet
+  const isLegacySchema = !raw.pairs?.A4 || !raw.matches?.m15;
+  const isPreFixedRefSchema = !Array.isArray(raw.tournament.refereePool);
+  const anyStarted = Object.values(raw.matches).some((m) => m && m.status !== 'upcoming');
+  if ((isLegacySchema || isPreFixedRefSchema) && !anyStarted) {
+    return {
+      ...fresh,
+      tournament: {
+        ...fresh.tournament,
+        startTime: raw.tournament.startTime ?? fresh.tournament.startTime,
+        lateMode: raw.tournament.lateMode ?? fresh.tournament.lateMode,
+      },
+      courts: {
+        '1': {
+          ...fresh.courts['1'],
+          code: raw.courts['1']?.code ?? fresh.courts['1'].code,
+          activeDeviceId: raw.courts['1']?.activeDeviceId ?? null,
+          activeDeviceLabel: raw.courts['1']?.activeDeviceLabel ?? null,
+        },
+        '2': {
+          ...fresh.courts['2'],
+          code: raw.courts['2']?.code ?? fresh.courts['2'].code,
+          activeDeviceId: raw.courts['2']?.activeDeviceId ?? null,
+          activeDeviceLabel: raw.courts['2']?.activeDeviceLabel ?? null,
+        },
+      },
+      pairs: !isLegacySchema && raw.pairs ? raw.pairs : fresh.pairs,
+    };
+  }
+
   const normalizedMatches: Record<string, Match> = {};
   for (const [id, seedMatch] of Object.entries(fresh.matches)) {
     const m = raw.matches[id];
@@ -54,6 +85,10 @@ export function normalizeTournamentDB(raw: Partial<TournamentDB> | null | undefi
     normalizedMatches[id] = {
       ...seedMatch,
       ...m,
+      bestOf: 1,
+      target: 21,
+      cap: null,
+      switchAt: 11,
       actualMainRef: m.actualMainRef ?? null,
       actualAssistantRef: m.actualAssistantRef ?? null,
       winnerSide: m.winnerSide ?? null,
@@ -62,10 +97,18 @@ export function normalizeTournamentDB(raw: Partial<TournamentDB> | null | undefi
     };
   }
 
+  const mapCourtName = (cid: CourtId, rawName: string | undefined): string => {
+    if (!rawName) return fresh.courts[cid].name;
+    if (cid === '1' && rawName === 'Sân 1') return 'Sân 7';
+    if (cid === '2' && rawName === 'Sân 2') return 'Sân 8';
+    return rawName;
+  };
+
   const normalizedCourts: Record<CourtId, CourtState> = {
     '1': {
       ...fresh.courts['1'],
       ...(raw.courts['1'] ?? {}),
+      name: mapCourtName('1', raw.courts['1']?.name),
       activeDeviceId: raw.courts['1']?.activeDeviceId ?? null,
       activeDeviceLabel: raw.courts['1']?.activeDeviceLabel ?? null,
       currentMatchId:
@@ -79,6 +122,7 @@ export function normalizeTournamentDB(raw: Partial<TournamentDB> | null | undefi
     '2': {
       ...fresh.courts['2'],
       ...(raw.courts['2'] ?? {}),
+      name: mapCourtName('2', raw.courts['2']?.name),
       activeDeviceId: raw.courts['2']?.activeDeviceId ?? null,
       activeDeviceLabel: raw.courts['2']?.activeDeviceLabel ?? null,
       currentMatchId:
@@ -95,6 +139,9 @@ export function normalizeTournamentDB(raw: Partial<TournamentDB> | null | undefi
     tournament: {
       ...fresh.tournament,
       ...raw.tournament,
+      refereePool: Array.isArray(raw.tournament.refereePool)
+        ? raw.tournament.refereePool
+        : fresh.tournament.refereePool,
       manualGroupOrder: {
         A: raw.tournament.manualGroupOrder?.A ?? null,
         B: raw.tournament.manualGroupOrder?.B ?? null,
@@ -155,6 +202,14 @@ export async function ensureSeeded(): Promise<void> {
   const tournamentRef = ref(db, '/');
   await runTransaction(tournamentRef, (current) => {
     if (current && current.tournament && current.matches && current.courts) {
+      const isLegacySchema = !current.pairs?.A4 || !current.matches?.m15;
+      const isPreFixedRefSchema = !Array.isArray(current.tournament.refereePool);
+      const anyStarted = Object.values(current.matches as Record<string, Match>).some(
+        (m) => m && m.status !== 'upcoming'
+      );
+      if ((isLegacySchema || isPreFixedRefSchema) && !anyStarted) {
+        return normalizeTournamentDB(current as Partial<TournamentDB>);
+      }
       return current;
     }
     return createFreshSeedData();
@@ -270,14 +325,14 @@ export async function releaseCourt(courtId: CourtId, deviceId: string): Promise<
   });
 }
 
-export async function swapCourtRefs(courtId: CourtId): Promise<void> {
+export async function setCourtRef(courtId: CourtId, refName: string): Promise<void> {
   if (!isFirebaseConfigured || !db) {
     const current = readDemoDB();
     const c = current.courts[courtId];
     current.courts[courtId] = {
       ...c,
-      activeRefName: c.assistantRefName,
-      assistantRefName: c.activeRefName,
+      activeRefName: refName,
+      assistantRefName: null,
     };
     writeDemoDB(current);
     return;
@@ -287,8 +342,8 @@ export async function swapCourtRefs(courtId: CourtId): Promise<void> {
     if (!court) return court;
     return {
       ...court,
-      activeRefName: court.assistantRefName ?? null,
-      assistantRefName: court.activeRefName ?? null,
+      activeRefName: refName,
+      assistantRefName: null,
     };
   });
 }
@@ -308,13 +363,12 @@ export async function startMatch(
   sets[0] = { ...firstSet, initialServe };
 
   const actualMainRef = court.activeRefName ?? match.defaultMainRef ?? null;
-  const actualAssistantRef = court.assistantRefName ?? match.defaultAssistantRef ?? null;
 
   const updatedMatch: Match = {
     ...match,
     status: 'in_progress',
     actualMainRef,
-    actualAssistantRef,
+    actualAssistantRef: null,
     sets,
     currentSetIndex: 0,
     updatedAt: Date.now(),
@@ -326,7 +380,7 @@ export async function startMatch(
       ...court,
       screenState: 'in_progress',
       activeRefName: actualMainRef,
-      assistantRefName: actualAssistantRef,
+      assistantRefName: null,
     };
     writeDemoDB(current);
     return;
@@ -336,7 +390,7 @@ export async function startMatch(
     [`matches/${matchId}`]: updatedMatch,
     [`courts/${courtId}/screenState`]: 'in_progress',
     [`courts/${courtId}/activeRefName`]: actualMainRef,
-    [`courts/${courtId}/assistantRefName`]: actualAssistantRef,
+    [`courts/${courtId}/assistantRefName`]: null,
   });
 }
 
@@ -515,8 +569,7 @@ export async function finishMatch(
     status: 'finished',
     winnerSide,
     actualMainRef: match.actualMainRef ?? court.activeRefName ?? match.defaultMainRef ?? null,
-    actualAssistantRef:
-      match.actualAssistantRef ?? court.assistantRefName ?? match.defaultAssistantRef ?? null,
+    actualAssistantRef: null,
     updatedAt: Date.now(),
   };
 
@@ -628,6 +681,77 @@ export async function setManualGroupOrder(
     [`tournament/manualGroupOrder/${group}`]: order,
     ...transitionUpdates,
   });
+}
+
+/**
+ * Updates pairs for Sunday live group draw (4 pairs in A1..A4, 3 pairs in B1..B3),
+ * refreshes group-stage default refs and handoff court refs without wiping match structure.
+ */
+export async function applyGroupDraw(nextPairs: Record<string, Pair>): Promise<void> {
+  const current = await readCurrentDB();
+  const requiredKeys = ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3'];
+  const valid = requiredKeys.every((k) => Boolean(nextPairs[k]));
+  if (!valid) {
+    throw new Error('Cần đủ 4 cặp Bảng A (A1–A4) và 3 cặp Bảng B (B1–B3).');
+  }
+
+  current.pairs = nextPairs;
+  current.tournament.manualGroupOrder = { A: null, B: null };
+
+  // Refresh default ref suggestions from fixed refereePool on upcoming matches
+  const refPlan = computeMatchRefPlan(current);
+  for (const m of Object.values(current.matches)) {
+    if (m.status === 'upcoming') {
+      m.defaultMainRef = refPlan[m.id] ?? null;
+      m.defaultAssistantRef = null;
+    }
+  }
+
+  // Force fresh ref names on courts currently in handoff
+  (['1', '2'] as CourtId[]).forEach((cid) => {
+    if (current.courts[cid].screenState === 'handoff') {
+      current.courts[cid].activeRefName = null;
+      current.courts[cid].assistantRefName = null;
+    }
+  });
+
+  await applyTransitionUpdates(current);
+
+  if (!isFirebaseConfigured || !db) {
+    writeDemoDB(current);
+    return;
+  }
+
+  await set(ref(db, '/'), current);
+}
+
+export async function updateRefereePool(refereePool: string[]): Promise<void> {
+  const current = await readCurrentDB();
+  current.tournament.refereePool = refereePool;
+
+  (['1', '2'] as CourtId[]).forEach((cid) => {
+    if (current.courts[cid].screenState === 'handoff') {
+      current.courts[cid].activeRefName = null;
+      current.courts[cid].assistantRefName = null;
+    }
+  });
+
+  const refPlan = computeMatchRefPlan(current);
+  for (const m of Object.values(current.matches)) {
+    if (m.status === 'upcoming') {
+      m.defaultMainRef = refPlan[m.id] ?? null;
+      m.defaultAssistantRef = null;
+    }
+  }
+
+  await applyTransitionUpdates(current);
+
+  if (!isFirebaseConfigured || !db) {
+    writeDemoDB(current);
+    return;
+  }
+
+  await set(ref(db, '/'), current);
 }
 
 export async function adminUpdateMatch(

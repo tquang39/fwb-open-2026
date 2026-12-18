@@ -35,9 +35,16 @@ export interface MatchAlerts {
   matchWinner: Side | null;
 }
 
-export function isSetWon(a: number, b: number, target: number, cap: number): Side | null {
-  if (a >= cap && a > b) return 'A';
-  if (b >= cap && b > a) return 'B';
+export function isSetWon(
+  a: number,
+  b: number,
+  target: number,
+  cap: number | null = null
+): Side | null {
+  if (cap !== null && cap > 0) {
+    if (a >= cap && a > b) return 'A';
+    if (b >= cap && b > a) return 'B';
+  }
   if (a >= target && a - b >= 2) return 'A';
   if (b >= target && b - a >= 2) return 'B';
   return null;
@@ -46,7 +53,7 @@ export function isSetWon(a: number, b: number, target: number, cap: number): Sid
 export function countSetsWon(
   sets: SetData[],
   target: number,
-  cap: number
+  cap: number | null = null
 ): { a: number; b: number } {
   let a = 0;
   let b = 0;
@@ -62,7 +69,7 @@ export function isMatchWon(
   sets: SetData[],
   bestOf: 1 | 3,
   target: number,
-  cap: number
+  cap: number | null = null
 ): Side | null {
   const needed = Math.ceil(bestOf / 2);
   const won = countSetsWon(sets, target, cap);
@@ -178,8 +185,11 @@ export function checkAlerts(match: Match, rules: MatchRules): MatchAlerts {
     }
   }
 
-  const isDeuce = !setWinner && a === b && a >= rules.target - 1 && a < rules.cap - 1;
-  const isCapPoint = !setWinner && a === rules.cap - 1 && b === rules.cap - 1;
+  const hasCap = rules.cap !== null && rules.cap > 0;
+  const isDeuce =
+    !setWinner && a === b && a >= rules.target - 1 && (!hasCap || a < rules.cap! - 1);
+  const isCapPoint =
+    hasCap && !setWinner && a === rules.cap! - 1 && b === rules.cap! - 1;
 
   let setPointSide: Side | null = null;
   let matchPointSide: Side | null = null;

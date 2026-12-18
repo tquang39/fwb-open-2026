@@ -68,8 +68,8 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     let isMounted = true;
-    ensureSeeded().catch(() => {
-      // Seed errors surface via onValue
+    ensureSeeded().catch((err) => {
+      console.error('Firebase auto-seed error:', err);
     });
 
     const rootRef = ref(firebaseDb, '/');
@@ -77,7 +77,9 @@ export const TournamentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!isMounted) return;
       const val = snapshot.val();
       if (!val || !val.tournament) {
-        ensureSeeded().catch(() => {});
+        ensureSeeded().catch((err) => {
+          console.error('Firebase auto-seed retry error:', err);
+        });
         return;
       }
       const normalized = normalizeTournamentDB(val);

@@ -8,7 +8,7 @@ import type {
   Side,
   TournamentDB,
 } from '../types/tournament';
-import { MEDAL_STRUCTURE, type MedalTier } from './seed';
+import { DEFAULT_REFEREE_POOL, MEDAL_STRUCTURE, type MedalTier } from './seed';
 
 export interface StandingRow {
   pairId: string;
@@ -35,26 +35,12 @@ export interface ResolvedPairResult {
   displayName: string;
 }
 
-export function resolveMatchRules(match: Match, lateMode: boolean): MatchRules {
-  if (
-    lateMode &&
-    (match.id === 'm10' || match.id === 'm11') &&
-    match.status !== 'finished' &&
-    match.currentSetIndex === 0
-  ) {
-    return {
-      bestOf: 1,
-      target: 21,
-      cap: 25,
-      switchAt: 11,
-      isLateModeApplied: true,
-    };
-  }
+export function resolveMatchRules(_match?: Match, _lateMode?: boolean): MatchRules {
   return {
-    bestOf: match.bestOf,
-    target: match.target,
-    cap: match.cap,
-    switchAt: match.switchAt,
+    bestOf: 1,
+    target: 21,
+    cap: null,
+    switchAt: 11,
     isLateModeApplied: false,
   };
 }
@@ -94,7 +80,11 @@ export function computeStandings(
   const stageKey = group === 'A' ? 'group_a' : 'group_b';
   const groupMatches = Object.values(matches).filter((m) => m.stage === stageKey);
   const finishedMatches = groupMatches.filter((m) => m.status === 'finished');
-  const isComplete = groupMatches.length === 3 && finishedMatches.length === 3;
+  const expectedMatches = (groupPairs.length * (groupPairs.length - 1)) / 2;
+  const isComplete =
+    expectedMatches > 0 &&
+    groupMatches.length === expectedMatches &&
+    finishedMatches.length === expectedMatches;
 
   for (const m of finishedMatches) {
     const rowA = statsMap.get(m.pairASource);
@@ -159,16 +149,23 @@ export function computeStandings(
     return a.pairId.localeCompare(b.pairId);
   });
 
-  // Detect 3-way tie on all numeric criteria when group is complete
-  const hasUnresolvedTie =
-    isComplete &&
-    rows.length === 3 &&
-    rows[0].wins === rows[1].wins &&
-    rows[1].wins === rows[2].wins &&
-    rows[0].pointDiff === rows[1].pointDiff &&
-    rows[1].pointDiff === rows[2].pointDiff &&
-    rows[0].pointsFor === rows[1].pointsFor &&
-    rows[1].pointsFor === rows[2].pointsFor;
+  // Detect 3-way (or more) tie on all numeric criteria when group is complete
+  let hasUnresolvedTie = false;
+  if (isComplete && rows.length >= 3) {
+    for (let i = 0; i <= rows.length - 3; i += 1) {
+      if (
+        rows[i].wins === rows[i + 1].wins &&
+        rows[i + 1].wins === rows[i + 2].wins &&
+        rows[i].pointDiff === rows[i + 1].pointDiff &&
+        rows[i + 1].pointDiff === rows[i + 2].pointDiff &&
+        rows[i].pointsFor === rows[i + 1].pointsFor &&
+        rows[i + 1].pointsFor === rows[i + 2].pointsFor
+      ) {
+        hasUnresolvedTie = true;
+        break;
+      }
+    }
+  }
 
   return {
     group,
@@ -193,16 +190,18 @@ export function getSourcePlaceholder(source: string): string {
   }
   if (source.startsWith('winner:')) {
     const id = source.split(':')[1];
-    if (id === 'm7') return 'Thắng BK1';
-    if (id === 'm8') return 'Thắng BK2';
-    if (id === 'm9') return 'Thắng Tranh 5–6';
+    if (id === 'm10') return 'Thắng BK1';
+    if (id === 'm11') return 'Thắng BK2';
+    if (id === 'm12') return 'Thắng Phân Hạng';
+    if (id === 'm13') return 'Thắng Tranh Hạng 5';
     return `Thắng ${id}`;
   }
   if (source.startsWith('loser:')) {
     const id = source.split(':')[1];
-    if (id === 'm7') return 'Thua BK1';
-    if (id === 'm8') return 'Thua BK2';
-    if (id === 'm9') return 'Thua Tranh 5–6';
+    if (id === 'm10') return 'Thua BK1';
+    if (id === 'm11') return 'Thua BK2';
+    if (id === 'm12') return 'Thua Phân Hạng';
+    if (id === 'm13') return 'Thua Tranh Hạng 5';
     return `Thua ${id}`;
   }
   return source;
@@ -259,6 +258,263 @@ export function resolvePair(source: string, db: TournamentDB): ResolvedPairResul
   return { pair: null, placeholder, displayName: placeholder };
 }
 
+export function findPlayerPairId(
+  playerName: string,
+  pairs: Record<string, Pair>
+): string | null {
+  for (const pair of Object.values(pairs)) {
+    if (pair.players.includes(playerName)) {
+      return pair.id;
+    }
+  }
+  return null;
+}
+
+export function getMatchBusyPairIds(matches: Match[], db: TournamentDB): Set<string> {
+  const busy = new Set<string>();
+  for (const m of matches) {
+    const resA = resolvePair(m.pairASource, db);
+    const resB = resolvePair(m.pairBSource, db);
+    if (resA.pair) busy.add(resA.pair.id);
+    if (resB.pair) busy.add(resB.pair.id);
+  }
+  return busy;
+}
+
+export function getAvailableRefCandidates(
+  match: Match,
+  db: TournamentDB,
+  excludeRefNames: string[] = []
+): { poolFree: string[]; backupFree: string[] } {
+  const pool =
+    db.tournament.refereePool && db.tournament.refereePool.length > 0
+      ? db.tournament.refereePool
+      : DEFAULT_REFEREE_POOL;
+
+  const roundMatches = Object.values(db.matches).filter((m) => m.round === match.round);
+  const busyPairIds = getMatchBusyPairIds(roundMatches, db);
+
+  const cid = String(match.court) as CourtId;
+  const otherCid: CourtId = cid === '1' ? '2' : '1';
+  const otherCourt = db.courts[otherCid];
+  const otherMatch = otherCourt?.currentMatchId ? db.matches[otherCourt.currentMatchId] : null;
+
+  const excluded = new Set(excludeRefNames);
+  if (match.id === db.courts[cid]?.currentMatchId) {
+    if (
+      otherMatch &&
+      otherMatch.id !== match.id &&
+      (otherCourt.screenState === 'in_progress' || otherCourt.screenState === 'handoff')
+    ) {
+      for (const pid of getMatchBusyPairIds([otherMatch], db)) {
+        busyPairIds.add(pid);
+      }
+    }
+    if (
+      (otherCourt?.screenState === 'in_progress' || otherCourt?.screenState === 'handoff') &&
+      otherCourt.activeRefName
+    ) {
+      excluded.add(otherCourt.activeRefName);
+    }
+  }
+
+  const poolSet = new Set(pool);
+  const poolFree = pool.filter((name) => {
+    if (excluded.has(name)) return false;
+    const pid = findPlayerPairId(name, db.pairs);
+    return pid !== null && !busyPairIds.has(pid);
+  });
+
+  const allPlayers = Object.values(db.pairs)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .flatMap((p) => p.players);
+
+  const backupFree = allPlayers.filter((name) => {
+    if (poolSet.has(name) || excluded.has(name)) return false;
+    const pid = findPlayerPairId(name, db.pairs);
+    return pid !== null && !busyPairIds.has(pid);
+  });
+
+  return { poolFree, backupFree };
+}
+
+export function computeMatchRefPlan(db: TournamentDB): Record<string, string | null> {
+  const pool =
+    db.tournament.refereePool && db.tournament.refereePool.length > 0
+      ? db.tournament.refereePool
+      : DEFAULT_REFEREE_POOL;
+
+  const allPlayers = Object.values(db.pairs)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .flatMap((p) => p.players);
+
+  const plan: Record<string, string | null> = {};
+  const projectedCounts: Record<string, number> = {};
+  const lastRefByCourt: Record<CourtId, string | null> = { '1': null, '2': null };
+
+  for (let r = 1; r <= 8; r += 1) {
+    const roundMatches = Object.values(db.matches)
+      .filter((m) => m.round === r)
+      .sort((a, b) => a.court - b.court);
+
+    const usedInRound = new Set<string>();
+
+    // Pass 1: Lock in matches already in progress or finished with actualMainRef
+    for (const m of roundMatches) {
+      if ((m.status === 'finished' || m.status === 'in_progress') && m.actualMainRef) {
+        const cid = String(m.court) as CourtId;
+        plan[m.id] = m.actualMainRef;
+        usedInRound.add(m.actualMainRef);
+        projectedCounts[m.actualMainRef] = (projectedCounts[m.actualMainRef] ?? 0) + 1;
+        lastRefByCourt[cid] = m.actualMainRef;
+      }
+    }
+
+    // Pass 2: Assign remaining matches in round r
+    for (const m of roundMatches) {
+      if (m.id in plan) continue;
+
+      const resA = resolvePair(m.pairASource, db);
+      const resB = resolvePair(m.pairBSource, db);
+      if (!resA.pair || !resB.pair) {
+        plan[m.id] = null;
+        continue;
+      }
+
+      const cid = String(m.court) as CourtId;
+      const otherCid: CourtId = cid === '1' ? '2' : '1';
+      const busyPairIds = getMatchBusyPairIds(roundMatches, db);
+      const excluded = new Set(usedInRound);
+
+      if (m.id === db.courts[cid]?.currentMatchId) {
+        const otherCourt = db.courts[otherCid];
+        const otherMatch = otherCourt?.currentMatchId
+          ? db.matches[otherCourt.currentMatchId]
+          : null;
+        if (
+          otherMatch &&
+          otherMatch.id !== m.id &&
+          (otherCourt.screenState === 'in_progress' || otherCourt.screenState === 'handoff')
+        ) {
+          for (const pid of getMatchBusyPairIds([otherMatch], db)) {
+            busyPairIds.add(pid);
+          }
+        }
+        if (otherCourt?.screenState === 'in_progress' && otherCourt.activeRefName) {
+          excluded.add(otherCourt.activeRefName);
+        }
+      }
+
+      const isCandidateFree = (name: string) => {
+        if (excluded.has(name)) return false;
+        const pid = findPlayerPairId(name, db.pairs);
+        return pid !== null && !busyPairIds.has(pid);
+      };
+
+      let candidates = pool.filter(isCandidateFree);
+      const usingPool = candidates.length > 0;
+      if (!usingPool) {
+        candidates = allPlayers.filter(isCandidateFree);
+      }
+
+      const orderSource = usingPool ? pool : allPlayers;
+      const stickyRef = lastRefByCourt[cid];
+      candidates.sort((a, b) => {
+        const diff = (projectedCounts[a] ?? 0) - (projectedCounts[b] ?? 0);
+        if (diff !== 0) return diff;
+        if (stickyRef) {
+          if (a === stickyRef && b !== stickyRef) return -1;
+          if (b === stickyRef && a !== stickyRef) return 1;
+        }
+        return orderSource.indexOf(a) - orderSource.indexOf(b);
+      });
+
+      const chosen = candidates[0] ?? null;
+      plan[m.id] = chosen;
+      if (chosen) {
+        usedInRound.add(chosen);
+        projectedCounts[chosen] = (projectedCounts[chosen] ?? 0) + 1;
+        lastRefByCourt[cid] = chosen;
+      }
+    }
+  }
+
+  return plan;
+}
+
+export interface RefereePoolValidation {
+  poolSize: number;
+  distinctPairCount: number;
+  duplicatePairIds: string[];
+  uncoveredGroupRounds: number[];
+  guaranteedAllPlayoffs: boolean;
+  status: 'optimal' | 'warning' | 'insufficient';
+  message: string;
+}
+
+export function validateRefereePool(
+  pool: string[],
+  db: TournamentDB
+): RefereePoolValidation {
+  const uniquePool = Array.from(new Set(pool));
+  const pairCounts = new Map<string, number>();
+
+  for (const name of uniquePool) {
+    const pid = findPlayerPairId(name, db.pairs);
+    if (pid) {
+      pairCounts.set(pid, (pairCounts.get(pid) ?? 0) + 1);
+    }
+  }
+
+  const distinctPairCount = pairCounts.size;
+  const duplicatePairIds = Array.from(pairCounts.entries())
+    .filter(([, count]) => count > 1)
+    .map(([pid]) => pid);
+
+  const uncoveredGroupRounds: number[] = [];
+  for (let r = 1; r <= 5; r += 1) {
+    const roundMatches = Object.values(db.matches).filter((m) => m.round === r);
+    const busyPairIds = getMatchBusyPairIds(roundMatches, db);
+    const freeCount = uniquePool.filter((name) => {
+      const pid = findPlayerPairId(name, db.pairs);
+      return pid !== null && !busyPairIds.has(pid);
+    }).length;
+    if (freeCount < roundMatches.length) {
+      uncoveredGroupRounds.push(r);
+    }
+  }
+
+  const guaranteedAllPlayoffs = distinctPairCount >= 6;
+  const status: 'optimal' | 'warning' | 'insufficient' =
+    uncoveredGroupRounds.length > 0
+      ? 'insufficient'
+      : distinctPairCount >= 6
+      ? 'optimal'
+      : 'warning';
+
+  let message = '';
+  if (status === 'optimal') {
+    message = `Tối ưu (${distinctPairCount}/7 cặp): đủ trọng tài rảnh cho mọi lượt vòng bảng & vòng Knock-out.`;
+    if (duplicatePairIds.length > 0) {
+      message += ` Lưu ý: cặp ${duplicatePairIds.join(', ')} đang chọn cả 2 người.`;
+    }
+  } else if (status === 'warning') {
+    message = `Đủ vòng bảng, nhưng chỉ phủ ${distinctPairCount}/7 cặp nên vòng Knock-out có thể thiếu người nếu 4 cặp này cùng đánh.`;
+  } else {
+    message = `Thiếu trọng tài ở Lượt ${uncoveredGroupRounds.join(', ')} vòng bảng — cần thêm VĐV ở cặp đang nghỉ lượt đó.`;
+  }
+
+  return {
+    poolSize: uniquePool.length,
+    distinctPairCount,
+    duplicatePairIds,
+    uncoveredGroupRounds,
+    guaranteedAllPlayoffs,
+    status,
+    message,
+  };
+}
+
 export function computeRefCounts(matches: Record<string, Match>): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const m of Object.values(matches)) {
@@ -273,27 +529,11 @@ export function suggestNextRef(
   match: Match,
   db: TournamentDB
 ): { mainRef: string | null; assistantRef: string | null } {
-  const resolved = resolvePair(match.refPairSource, db);
-  if (!resolved.pair) {
-    return {
-      mainRef: match.defaultMainRef ?? null,
-      assistantRef: match.defaultAssistantRef ?? null,
-    };
-  }
-
-  const [p0, p1] = resolved.pair.players;
-  const counts = computeRefCounts(db.matches);
-  const c0 = counts[p0] ?? 0;
-  const c1 = counts[p1] ?? 0;
-
-  if (c0 < c1) return { mainRef: p0, assistantRef: p1 };
-  if (c1 < c0) return { mainRef: p1, assistantRef: p0 };
-
-  // When tied, honor defaultMainRef if applicable
-  if (match.defaultMainRef === p1) {
-    return { mainRef: p1, assistantRef: p0 };
-  }
-  return { mainRef: p0, assistantRef: p1 };
+  const plan = computeMatchRefPlan(db);
+  return {
+    mainRef: plan[match.id] ?? null,
+    assistantRef: null,
+  };
 }
 
 export function areDependenciesMet(
@@ -305,7 +545,7 @@ export function areDependenciesMet(
   );
 
   const unresolvedTieGroups: GroupId[] = [];
-  for (const src of [match.pairASource, match.pairBSource, match.refPairSource]) {
+  for (const src of [match.pairASource, match.pairBSource]) {
     if (src.startsWith('rank:')) {
       const grp = (src.split(':')[1] === 'B' ? 'B' : 'A') as GroupId;
       const standing = computeStandings(
@@ -336,8 +576,12 @@ export function computeCourtTransitions(db: TournamentDB): Record<CourtId, Parti
     '2': {},
   };
 
+  const refPlan = computeMatchRefPlan(db);
+  const assignedHandoffRefByCourt: Record<CourtId, string | null> = { '1': null, '2': null };
+
   (['1', '2'] as CourtId[]).forEach((courtId) => {
     const court = db.courts[courtId];
+    const otherCid: CourtId = courtId === '1' ? '2' : '1';
     const nextMatchId = court.queue.find((mId) => db.matches[mId]?.status !== 'finished') ?? null;
 
     if (!nextMatchId) {
@@ -358,12 +602,8 @@ export function computeCourtTransitions(db: TournamentDB): Record<CourtId, Parti
         currentMatchId: nextMatchId,
         screenState: 'in_progress',
         activeRefName:
-          nextMatch.actualMainRef ?? court.activeRefName ?? nextMatch.defaultMainRef ?? null,
-        assistantRefName:
-          nextMatch.actualAssistantRef ??
-          court.assistantRefName ??
-          nextMatch.defaultAssistantRef ??
-          null,
+          nextMatch.actualMainRef ?? court.activeRefName ?? refPlan[nextMatchId] ?? null,
+        assistantRefName: null,
       };
       return;
     }
@@ -372,30 +612,50 @@ export function computeCourtTransitions(db: TournamentDB): Record<CourtId, Parti
     const isBypassed = court.waitBypassedMatchId === nextMatchId;
 
     if (depCheck.ready || isBypassed) {
-      const refPair = resolvePair(nextMatch.refPairSource, db).pair;
+      const otherActive =
+        assignedHandoffRefByCourt[otherCid] ??
+        (db.courts[otherCid].screenState === 'in_progress'
+          ? db.courts[otherCid].activeRefName
+          : null);
+
+      const busyInMatch = getMatchBusyPairIds([nextMatch], db);
+      const currentRefPairId = court.activeRefName
+        ? findPlayerPairId(court.activeRefName, db.pairs)
+        : null;
+      const isPlayingThisMatch = currentRefPairId !== null && busyInMatch.has(currentRefPairId);
+      const duplicatesOther = Boolean(otherActive && court.activeRefName === otherActive);
+
       const alreadyOnSameHandoff =
         court.currentMatchId === nextMatchId &&
         court.screenState === 'handoff' &&
-        court.activeRefName &&
-        court.assistantRefName &&
-        (!refPair ||
-          (refPair.players.includes(court.activeRefName) &&
-            refPair.players.includes(court.assistantRefName)));
+        Boolean(court.activeRefName) &&
+        !isPlayingThisMatch &&
+        !duplicatesOther;
 
       if (alreadyOnSameHandoff) {
+        assignedHandoffRefByCourt[courtId] = court.activeRefName;
         result[courtId] = {
           currentMatchId: nextMatchId,
           screenState: 'handoff',
           activeRefName: court.activeRefName,
-          assistantRefName: court.assistantRefName,
+          assistantRefName: null,
         };
       } else {
-        const suggested = suggestNextRef(nextMatch, db);
+        let chosen = refPlan[nextMatchId] ?? null;
+        if (!chosen || (otherActive && chosen === otherActive)) {
+          const candidates = getAvailableRefCandidates(
+            nextMatch,
+            db,
+            otherActive ? [otherActive] : []
+          );
+          chosen = candidates.poolFree[0] ?? candidates.backupFree[0] ?? chosen;
+        }
+        assignedHandoffRefByCourt[courtId] = chosen;
         result[courtId] = {
           currentMatchId: nextMatchId,
           screenState: 'handoff',
-          activeRefName: suggested.mainRef,
-          assistantRefName: suggested.assistantRef,
+          activeRefName: chosen,
+          assistantRefName: null,
         };
       }
     } else {
@@ -421,18 +681,24 @@ export function computePodium(db: TournamentDB): {
   isFullPodiumReady: boolean;
   entries: PodiumEntry[];
 } {
-  const m9 = db.matches.m9;
-  const m10 = db.matches.m10;
-  const m11 = db.matches.m11;
-  const isFullPodiumReady = m10?.status === 'finished' && m11?.status === 'finished';
+  const m12 = db.matches.m12;
+  const m13 = db.matches.m13;
+  const m14 = db.matches.m14;
+  const m15 = db.matches.m15;
+  const isFullPodiumReady =
+    m12?.status === 'finished' &&
+    m13?.status === 'finished' &&
+    m14?.status === 'finished' &&
+    m15?.status === 'finished';
 
-  const sources: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
-    1: 'winner:m10',
-    2: 'loser:m10',
-    3: 'winner:m11',
-    4: 'loser:m11',
-    5: 'winner:m9',
-    6: 'loser:m9',
+  const sources: Record<1 | 2 | 3 | 4 | 5 | 6 | 7, string> = {
+    1: 'winner:m14',
+    2: 'loser:m14',
+    3: 'winner:m15',
+    4: 'loser:m15',
+    5: 'winner:m13',
+    6: 'loser:m13',
+    7: 'loser:m12',
   };
 
   // Handle direct lookup from match winner/loser
@@ -450,13 +716,14 @@ export function computePodium(db: TournamentDB): {
     return resolvePair(src, db);
   };
 
-  const mapByRank: Record<1 | 2 | 3 | 4 | 5 | 6, ResolvedPairResult> = {
-    1: getSidePair(m10, 'winner'),
-    2: getSidePair(m10, 'loser'),
-    3: getSidePair(m11, 'winner'),
-    4: getSidePair(m11, 'loser'),
-    5: getSidePair(m9, 'winner'),
-    6: getSidePair(m9, 'loser'),
+  const mapByRank: Record<1 | 2 | 3 | 4 | 5 | 6 | 7, ResolvedPairResult> = {
+    1: getSidePair(m14, 'winner'),
+    2: getSidePair(m14, 'loser'),
+    3: getSidePair(m15, 'winner'),
+    4: getSidePair(m15, 'loser'),
+    5: getSidePair(m13, 'winner'),
+    6: getSidePair(m13, 'loser'),
+    7: getSidePair(m12, 'loser'),
   };
 
   const entries: PodiumEntry[] = MEDAL_STRUCTURE.map((tier) => {

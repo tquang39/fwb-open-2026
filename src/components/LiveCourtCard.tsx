@@ -4,7 +4,7 @@ import type { CourtId } from '../types/tournament';
 import { useTournament } from '../context/TournamentContext';
 import { checkAlerts, countSetsWon, getScoreCallout, replaySetState } from '../lib/badminton';
 import { formatMatchTimeRange } from '../lib/time';
-import { areDependenciesMet, resolveMatchRules, resolvePair } from '../lib/tournament';
+import { areDependenciesMet, resolveMatchRules, resolvePair, suggestNextRef } from '../lib/tournament';
 import { ShuttleIcon } from './ShuttleIcon';
 
 export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
@@ -22,14 +22,10 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
 
   const resA = match ? resolvePair(match.pairASource, db) : null;
   const resB = match ? resolvePair(match.pairBSource, db) : null;
-  const refRes = match ? resolvePair(match.refPairSource, db) : null;
+  const suggestedRef = match ? suggestNextRef(match, db) : null;
 
   const refDisplay =
-    court.activeRefName && court.assistantRefName
-      ? `${court.activeRefName} · ${court.assistantRefName}`
-      : refRes?.pair
-      ? `${refRes.pair.players[0]} · ${refRes.pair.players[1]}`
-      : refRes?.placeholder ?? 'Chờ xác định';
+    court.activeRefName || suggestedRef?.mainRef || 'Tổ trọng tài (chờ chốt cặp)';
 
   const statusBadge = () => {
     if (court.screenState === 'in_progress') {
@@ -216,8 +212,8 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
 
             {court.screenState === 'waiting' && depInfo && !depInfo.ready && (
               <div className="mb-3 rounded-[10px] bg-[#152E4A] border border-[#354E6B] p-3 text-[12px] text-[#C1D0E1]">
-                {match.id === 'm11' && depInfo.blockingMatchIds.includes('m9')
-                  ? 'Sân 2 nghỉ lượt 5 — đang chờ kết quả trận Tranh 5–6 (m9) ở Sân 1.'
+                {match.id === 'm12' && depInfo.blockingMatchIds.includes('m9')
+                  ? `${db.courts['2'].name} nghỉ lượt 5 — đang chờ kết quả trận cuối Bảng A (m9) ở ${db.courts['1'].name}.`
                   : `Đang chờ hoàn thành: ${depInfo.blockingMatchIds.map((id) => db.matches[id]?.label ?? id).join(', ')}.`}
               </div>
             )}
@@ -252,7 +248,7 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
                 )}
                 {alerts.isDeuce && (
                   <span className="px-2.5 py-1 rounded-full bg-[#FFEDCC] text-[#714100] text-[11px] font-black">
-                    DEUCE (Tối đa {rules.cap})
+                    HÒA · CÁCH 2 ĐIỂM
                   </span>
                 )}
               </div>
@@ -314,7 +310,7 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
                 Trọng tài: <strong className="text-white">{refDisplay}</strong>
               </span>
               <span>
-                Luật: {rules.bestOf === 3 ? `BO3 chạm ${rules.target} (max ${rules.cap})` : `1 set chạm ${rules.target} (max ${rules.cap})`}
+                Luật: 1 ván chạm {rules.target} (cách 2, không giới hạn)
               </span>
             </div>
           </div>

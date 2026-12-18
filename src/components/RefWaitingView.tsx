@@ -13,7 +13,7 @@ export const RefWaitingView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
 
   const isRound5RestOnCourt2 =
     courtId === '2' &&
-    nextMatch?.id === 'm11' &&
+    nextMatch?.id === 'm12' &&
     depInfo?.blockingMatchIds.includes('m9');
 
   return (
@@ -43,13 +43,13 @@ export const RefWaitingView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
 
         <h2 className="text-[19px] font-black">
           {isRound5RestOnCourt2
-            ? 'Sân 2 nghỉ Lượt 5 (15 phút)'
+            ? `${db.courts['2'].name} nghỉ Lượt 5 (12 phút)`
             : 'Đang chờ sân kia hoàn thành'}
         </h2>
 
         <p className="text-[13px] text-[#C1D0E1] mt-1.5 leading-relaxed">
           {isRound5RestOnCourt2
-            ? '4 cặp Bán kết nghỉ hồi sức & cổ vũ trận Tranh Hạng 5–6 (m9) ở Sân 1. Ngay khi m9 kết thúc, cả 2 sân sẽ tự động bật bàn giao Chung kết & Tranh Hạng 3.'
+            ? `${db.courts['2'].name} nghỉ Lượt 5 — Chờ trận cuối Bảng A (m9) ở ${db.courts['1'].name} hoàn thành để chốt 2 bảng và mở ngay Bán kết 1 & Trận Phân Hạng.`
             : 'Ngay khi các trận khóa phía dưới kết thúc, màn hình này sẽ tự động chuyển sang BÀN GIAO (HANDOFF) kèm tên cặp đấu và trọng tài mới.'}
         </p>
 
@@ -68,7 +68,7 @@ export const RefWaitingView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
                 >
                   <div className="min-w-0">
                     <div className="text-[10.5px] font-bold text-[#9DF6BF] uppercase">
-                      Sân {m.court} · {m.label}
+                      {db.courts[String(m.court) as '1' | '2'].name} · {m.label}
                     </div>
                     <div className="text-[12.5px] font-extrabold text-white truncate mt-0.5">
                       {resA.displayName} vs {resB.displayName}

@@ -11,7 +11,6 @@ import type { CourtId, InitialServe, Side } from '../types/tournament';
 import { useTournament } from '../context/TournamentContext';
 import {
   checkAlerts,
-  countSetsWon,
   getScoreCallout,
   replaySetState,
 } from '../lib/badminton';
@@ -86,7 +85,6 @@ export const RefScoringView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
     : null;
 
   const alerts = checkAlerts(match, rules);
-  const setsWon = countSetsWon(match.sets, rules.target, rules.cap);
 
   const leftSide: Side = match.courtFlipped ? 'B' : 'A';
   const rightSide: Side = match.courtFlipped ? 'A' : 'B';
@@ -206,16 +204,12 @@ export const RefScoringView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
         <div className="flex items-baseline justify-between gap-2">
           <h1 className="text-[22px] font-black leading-tight">Chấm điểm</h1>
           <span className="text-[11px] font-bold text-[#D4AF37]">
-            {rules.bestOf === 3
-              ? `BO3 chạm ${rules.target} (max ${rules.cap}) · Set ${setsWon.a}–${setsWon.b}`
-              : `Chạm ${rules.target} (max ${rules.cap})`}
-            {rules.isLateModeApplied ? ' · CHỮA CHÁY' : ''}
+            1 ván chạm {rules.target} (cách 2)
           </span>
         </div>
 
         <div className="text-[12px] text-[#C1D0E1]">
-          Trọng tài: <strong className="text-white">{court.activeRefName}</strong> ·{' '}
-          {court.assistantRefName}
+          Trọng tài bấm máy: <strong className="text-white">{court.activeRefName || 'Chưa chọn'}</strong>
         </div>
       </div>
 
@@ -254,9 +248,9 @@ export const RefScoringView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
           )}
           {(alerts.isDeuce || alerts.isCapPoint) && (
             <div className="bg-[#FFF0C5] text-[#493500] rounded-[10px] px-3 py-1.5 text-[11.5px] font-black text-center">
-              {alerts.isCapPoint
+              {alerts.isCapPoint && rules.cap
                 ? `ĐIỂM QUYẾT ĐỊNH TỐI ĐA ${rules.cap}! (Ai ghi điểm này thắng ván)`
-                : `DEUCE ${currentSet.a}–${currentSet.b} · Cách 2 hoặc chạm tối đa ${rules.cap}`}
+                : `HÒA ${currentSet.a}–${currentSet.b} · Cách 2 điểm để thắng (không giới hạn điểm tối đa)`}
             </div>
           )}
         </div>

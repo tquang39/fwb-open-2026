@@ -29,7 +29,7 @@ export const LivePage: React.FC = () => {
             {db.tournament.slogan}
           </h1>
           <p className="text-[12px] font-semibold text-[#C1D0E1] mt-0.5">
-            Chủ Nhật, 20.12.2026 · 2 sân · 12 người chơi
+            Chủ Nhật, 20.12.2026 · {db.courts['1'].name} &amp; {db.courts['2'].name} · 14 người chơi (7 cặp)
           </p>
         </div>
       </section>

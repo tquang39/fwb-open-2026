@@ -16,11 +16,11 @@ const POCKET_RULES = [
   },
   {
     title: '4. Đổi bên sân',
-    desc: 'Set 21: chạm 11 đổi sân. BO3 chạm 15: đổi sân giữa các set và khi có đội chạm 8 ở Set 3.',
+    desc: 'Tất cả các trận đánh 1 ván chạm 21: khi có đội chạm 11 điểm thì hai đội đổi bên sân.',
   },
   {
-    title: '5. Chế độ chữa cháy (trễ giờ)',
-    desc: 'Nếu bật trên /admin trước khi hết Set 1: Chung kết & Tranh 3–4 chuyển từ BO3–15 sang 1 set chạm 21 (tối đa 25).',
+    title: '5. Luật chạm 21 & hòa điểm (Deuce)',
+    desc: 'Toàn bộ 15 trận (kể cả Bán kết & Chung kết) đều đánh 1 ván chạm 21, cách 2 điểm để thắng và không giới hạn điểm tối đa.',
   },
 ];
 

@@ -25,7 +25,7 @@ export const StandingsTable: React.FC<{ group: GroupId }> = ({ group }) => {
             </span>
           )}
           <span className="text-[10.5px] font-bold tracking-[0.6px] text-[#C1D0E1] uppercase">
-            3 CẶP
+            {result.rows.length} CẶP
           </span>
         </div>
       </div>
@@ -71,6 +71,8 @@ export const StandingsTable: React.FC<{ group: GroupId }> = ({ group }) => {
                   className={`size-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${
                     rank <= 2 && result.isComplete && !result.hasUnresolvedTie
                       ? 'bg-[#D7F8E4] text-[#14452F]'
+                      : result.isComplete && !result.hasUnresolvedTie
+                      ? 'bg-[#FFEDCC] text-[#714100]'
                       : 'bg-[#E9F0F8] text-[#50647B]'
                   }`}
                 >
