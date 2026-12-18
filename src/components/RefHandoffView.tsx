@@ -60,7 +60,7 @@ export const RefHandoffView: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 bg-handoff-bg text-handoff-ink px-2.5 py-1.5 rounded-chip text-[11px] font-extrabold">
             <span className="size-2 rounded-full bg-handoff" />
-            CHỜ NHẬN MÁY
+            CHỜ TRỌNG TÀI
           </span>
           <button
             type="button"

@@ -3,6 +3,7 @@ import { HandoffBanner } from '../components/HandoffBanner';
 import { LiveCourtCard } from '../components/LiveCourtCard';
 import { MatchTimeline } from '../components/MatchTimeline';
 import { MyScheduleCard } from '../components/MyScheduleCard';
+import { PodiumReadyHomeCard } from '../components/PodiumReadyBanner';
 import { HeroCourtLinesSvg } from '../components/ShuttleIcon';
 import { useTournament } from '../context/TournamentContext';
 
@@ -32,6 +33,9 @@ export const LivePage: React.FC = () => {
         </div>
       </section>
 
+      {/* Championship Story Card Banner (shown once all podium matches finish) */}
+      <PodiumReadyHomeCard />
+
       {/* Amber Handoff Alert Banner */}
       <HandoffBanner />
 
@@ -51,7 +55,7 @@ export const LivePage: React.FC = () => {
               }`}
             />
             <span>
-              {liveCount > 0 ? `${liveCount} sân đang đấu` : 'Đang chờ nhận máy'}
+              {liveCount > 0 ? `${liveCount} sân đang đấu` : 'Đang chờ trọng tài'}
             </span>
           </div>
         </div>

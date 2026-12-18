@@ -45,7 +45,7 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
       return (
         <span className="inline-flex items-center gap-1.5 bg-handoff-bg text-handoff-ink px-2.5 py-1 rounded-chip text-[11px] font-extrabold">
           <span className="size-2 rounded-full bg-handoff" />
-          Chờ nhận máy
+          Chờ trọng tài
         </span>
       );
     }
