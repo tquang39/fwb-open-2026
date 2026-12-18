@@ -41,18 +41,18 @@ export const BottomNav: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => navigate(to)}
-              className="relative flex-1 min-h-[52px] rounded-[16px] flex flex-col items-center justify-center gap-1 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="relative flex-1 min-h-[52px] rounded-[18px] flex flex-col items-center justify-center gap-1 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               {isActive && (
                 <span
                   data-glass-highlight=""
-                  className="absolute inset-0 rounded-[16px] bg-navy-950 [[data-glass-moving]_&]:opacity-0"
+                  className="absolute inset-0 rounded-[18px] liquid-glass-pill-white [[data-glass-moving]_&]:opacity-0"
                 />
               )}
               <span
                 className={`relative z-20 flex flex-col items-center justify-center gap-1 ${
                   isActive
-                    ? 'text-white font-extrabold [[data-glass-traveling]_&]:text-ink-muted'
+                    ? 'text-navy-950 font-extrabold [[data-glass-traveling]_&]:text-ink-muted'
                     : 'text-ink-muted font-semibold'
                 }`}
               >
