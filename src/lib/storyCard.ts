@@ -1,5 +1,10 @@
 import type { Pair, Side, TournamentDB } from '../types/tournament';
-import { getPlayerInitials, getPlayerPhotoUrl, loadImageSafe } from './playerPhotos';
+import {
+  getPlayerCutoutUrl,
+  getPlayerInitials,
+  getPlayerPhotoUrl,
+  loadImageSafe,
+} from './playerPhotos';
 import { MEDAL_STRUCTURE, type MedalTier } from './seed';
 import {
   computePodium,
@@ -892,9 +897,269 @@ function drawMetallic3DBox(
   return { pal, backY };
 }
 
+function drawGlassCard(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  opts?: {
+    borderColor?: string;
+    highlightAlpha?: number;
+    fillTop?: string;
+    fillBottom?: string;
+  }
+) {
+  const borderColor = opts?.borderColor ?? 'rgba(255, 255, 255, 0.24)';
+  const highlightAlpha = opts?.highlightAlpha ?? 0.16;
+  const fillTop = opts?.fillTop ?? 'rgba(16, 42, 76, 0.58)';
+  const fillBottom = opts?.fillBottom ?? 'rgba(7, 21, 41, 0.78)';
+
+  // Soft ambient drop shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(3, 10, 23, 0.65)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+  roundRect(ctx, x, y, w, h, r);
+  const bgGrad = ctx.createLinearGradient(x, y, x, y + h);
+  bgGrad.addColorStop(0, fillTop);
+  bgGrad.addColorStop(1, fillBottom);
+  ctx.fillStyle = bgGrad;
+  ctx.fill();
+  ctx.restore();
+
+  // Clipped top-left diagonal specular glass sheen + top rim specular stroke
+  ctx.save();
+  roundRect(ctx, x, y, w, h, r);
+  ctx.clip();
+
+  const sheen = ctx.createLinearGradient(x, y, x + w * 0.68, y + h * 0.78);
+  sheen.addColorStop(0, `rgba(255, 255, 255, ${highlightAlpha})`);
+  sheen.addColorStop(0.42, `rgba(255, 255, 255, ${highlightAlpha * 0.28})`);
+  sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(x, y, w, h);
+
+  // Subtle top inner rim specular highlight
+  ctx.beginPath();
+  ctx.moveTo(x + r, y + 1.5);
+  ctx.lineTo(x + w - r, y + 1.5);
+  const rimGrad = ctx.createLinearGradient(x, y, x + w, y);
+  rimGrad.addColorStop(0, 'rgba(255, 255, 255, 0.12)');
+  rimGrad.addColorStop(0.35, 'rgba(255, 255, 255, 0.36)');
+  rimGrad.addColorStop(0.8, 'rgba(255, 255, 255, 0.2)');
+  rimGrad.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
+  ctx.strokeStyle = rimGrad;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // Crisp outer glass border
+  roundRect(ctx, x, y, w, h, r);
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawCutoutPortrait(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | null,
+  opts: {
+    name: string;
+    cx: number;
+    footY: number;
+    maxW: number;
+    maxH: number;
+    accent: string;
+    rimGlowColor: string;
+    fadeStart?: number;
+    fallbackRadius?: number;
+  }
+) {
+  const {
+    name,
+    cx,
+    footY,
+    maxW,
+    maxH,
+    accent,
+    rimGlowColor,
+    fadeStart = 0.72,
+    fallbackRadius,
+  } = opts;
+
+  const iw = img ? img.naturalWidth || img.width : 0;
+  const ih = img ? img.naturalHeight || img.height : 0;
+
+  if (img && iw > 0 && ih > 0 && typeof document !== 'undefined') {
+    const scale = Math.min(maxW / iw, maxH / ih);
+    const dw = Math.max(1, Math.round(iw * scale));
+    const dh = Math.max(1, Math.round(ih * scale));
+    const dx = Math.round(cx - dw / 2);
+    const dy = Math.round(footY - dh);
+
+    const off = document.createElement('canvas');
+    off.width = dw;
+    off.height = dh;
+    const offCtx = off.getContext('2d');
+    if (offCtx) {
+      offCtx.drawImage(img, 0, 0, dw, dh);
+      offCtx.globalCompositeOperation = 'destination-in';
+      const maskGrad = offCtx.createLinearGradient(0, 0, 0, dh);
+      maskGrad.addColorStop(0, 'rgba(0,0,0,1)');
+      maskGrad.addColorStop(Math.max(0, Math.min(0.95, fadeStart)), 'rgba(0,0,0,1)');
+      maskGrad.addColorStop(
+        Math.min(0.96, fadeStart + 0.16),
+        'rgba(0,0,0,0.45)'
+      );
+      maskGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      offCtx.fillStyle = maskGrad;
+      offCtx.fillRect(0, 0, dw, dh);
+
+      ctx.save();
+      ctx.shadowColor = rimGlowColor;
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetY = 6;
+      ctx.drawImage(off, dx, dy);
+      ctx.restore();
+      return;
+    }
+  }
+
+  // Fallback frosted dark-gold Liquid Glass hero medallion (e.g. Bình, Tuấn Anh)
+  const r = fallbackRadius ?? Math.round(Math.min(maxW, maxH) * 0.34);
+  const cy = footY - r - Math.round(maxH * 0.14);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 14, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(212, 175, 55, 0.12)';
+  ctx.fill();
+
+  ctx.shadowColor = rimGlowColor;
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  const medGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
+  medGrad.addColorStop(0, '#13315C');
+  medGrad.addColorStop(0.65, '#0B2040');
+  medGrad.addColorStop(1, '#071529');
+  ctx.fillStyle = medGrad;
+  ctx.fill();
+  ctx.restore();
+
+  // Top-left specular sheen inside medallion
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+  const shine = ctx.createLinearGradient(cx - r, cy - r, cx + r * 0.5, cy + r * 0.4);
+  shine.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+  shine.addColorStop(0.45, 'rgba(255, 255, 255, 0.04)');
+  shine.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = shine;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = accent;
+  ctx.font = `900 ${Math.round(r * 0.78)}px ${FONT_DISPLAY}`;
+  ctx.fillText(getPlayerInitials(name), cx, cy - r * 0.1);
+
+  ctx.fillStyle = '#E2E8F0';
+  ctx.font = `800 ${Math.max(18, Math.round(r * 0.24))}px ${FONT_SANS}`;
+  ctx.fillText(name, cx, cy + r * 0.44, r * 1.65);
+  ctx.restore();
+}
+
+function drawCutoutPairOnStage(
+  ctx: CanvasRenderingContext2D,
+  cutouts: Map<string, HTMLImageElement | null>,
+  pair: Pair,
+  opts: {
+    cx: number;
+    footY: number;
+    maxW: number;
+    maxH: number;
+    spread: number;
+    accent: string;
+    rimGlowColor: string;
+    fadeStart?: number;
+    fallbackRadius?: number;
+  }
+) {
+  const {
+    cx,
+    footY,
+    maxW,
+    maxH,
+    spread,
+    accent,
+    rimGlowColor,
+    fadeStart,
+    fallbackRadius,
+  } = opts;
+
+  // Subtle spotlight contact pool behind the duo
+  ctx.save();
+  const pool = ctx.createRadialGradient(
+    cx,
+    footY - Math.round(maxH * 0.2),
+    10,
+    cx,
+    footY - Math.round(maxH * 0.2),
+    Math.max(maxW, spread * 1.9)
+  );
+  pool.addColorStop(0, 'rgba(253, 230, 138, 0.24)');
+  pool.addColorStop(0.55, 'rgba(56, 189, 248, 0.08)');
+  pool.addColorStop(1, 'rgba(7, 21, 41, 0)');
+  ctx.fillStyle = pool;
+  ctx.fillRect(
+    cx - spread - maxW * 0.7,
+    footY - maxH - 40,
+    spread * 2 + maxW * 1.4,
+    maxH + 60
+  );
+  ctx.restore();
+
+  drawCutoutPortrait(ctx, cutouts.get(pair.players[0]) ?? null, {
+    name: pair.players[0],
+    cx: cx - spread,
+    footY,
+    maxW,
+    maxH,
+    accent,
+    rimGlowColor,
+    fadeStart,
+    fallbackRadius,
+  });
+
+  drawCutoutPortrait(ctx, cutouts.get(pair.players[1]) ?? null, {
+    name: pair.players[1],
+    cx: cx + spread,
+    footY,
+    maxW,
+    maxH,
+    accent,
+    rimGlowColor,
+    fadeStart,
+    fallbackRadius,
+  });
+}
+
 function drawMetallic3DPodiumStep(
   ctx: CanvasRenderingContext2D,
-  photos: Map<string, HTMLImageElement | null>,
+  cutouts: Map<string, HTMLImageElement | null>,
   opts: {
     x: number;
     y: number;
@@ -904,12 +1169,24 @@ function drawMetallic3DPodiumStep(
     rank: 1 | 2 | 3;
     title: string;
     pair: Pair;
-    bg1: string;
-    bg2: string;
-    rAvatar: number;
+    cutoutMaxW: number;
+    cutoutMaxH: number;
+    cutoutSpread: number;
   }
 ) {
-  const { x, y, w, h, topDepth, rank, title, pair, bg1, bg2, rAvatar } = opts;
+  const {
+    x,
+    y,
+    w,
+    h,
+    topDepth,
+    rank,
+    title,
+    pair,
+    cutoutMaxW,
+    cutoutMaxH,
+    cutoutSpread,
+  } = opts;
   const cx = x + w / 2;
   const { pal, backY } = drawMetallic3DBox(ctx, {
     x,
@@ -921,68 +1198,86 @@ function drawMetallic3DPodiumStep(
     sideMode: rank === 2 ? 'right' : rank === 3 ? 'left' : 'none',
   });
 
-  // Crown, Pair Avatars, and Pair Name above the 3D top deck
-  const avatarY = backY - rAvatar - 68;
+  // Soft spotlight glow on the 3D top deck directly beneath the standing pair
+  ctx.save();
+  const deckGlow = ctx.createRadialGradient(
+    cx,
+    backY + topDepth * 0.55,
+    8,
+    cx,
+    backY + topDepth * 0.55,
+    w * 0.55
+  );
+  deckGlow.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
+  deckGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = deckGlow;
+  ctx.fillRect(x, backY - 12, w, topDepth + 24);
+  ctx.restore();
+
+  // Standing cutout pair directly on top deck
+  const footY = y + 4;
+  drawCutoutPairOnStage(ctx, cutouts, pair, {
+    cx,
+    footY,
+    maxW: cutoutMaxW,
+    maxH: cutoutMaxH,
+    spread: cutoutSpread,
+    accent: pal.avatarRim,
+    rimGlowColor:
+      rank === 1
+        ? 'rgba(250, 204, 21, 0.42)'
+        : rank === 2
+        ? 'rgba(226, 232, 240, 0.34)'
+        : 'rgba(245, 158, 11, 0.34)',
+    fadeStart: 0.72,
+    fallbackRadius: rank === 1 ? 66 : 54,
+  });
+
   if (rank === 1) {
+    const crownY = Math.max(468, footY - cutoutMaxH - 28);
     ctx.save();
-    ctx.shadowColor = 'rgba(250, 204, 21, 0.55)';
-    ctx.shadowBlur = 18;
-    drawCrown(ctx, cx, avatarY - rAvatar - 40);
+    ctx.shadowColor = 'rgba(250, 204, 21, 0.65)';
+    ctx.shadowBlur = 20;
+    drawCrown(ctx, cx, crownY);
     ctx.restore();
   }
 
-  const offset = rAvatar * 0.66;
-  ctx.save();
-  ctx.shadowColor = 'rgba(3, 10, 23, 0.72)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
-  drawPlayerAvatar(
-    ctx,
-    cx - offset,
-    avatarY,
-    rAvatar,
-    pair.players[0],
-    photos.get(pair.players[0]) ?? null,
-    bg1,
-    bg2,
-    pal.avatarRim,
-    rank === 1 ? 7 : 6
-  );
-  drawPlayerAvatar(
-    ctx,
-    cx + offset,
-    avatarY,
-    rAvatar,
-    pair.players[1],
-    photos.get(pair.players[1]) ?? null,
-    bg2,
-    bg1,
-    pal.avatarRim,
-    rank === 1 ? 7 : 6
-  );
-  ctx.restore();
+  // Sleek frosted dark-navy nameplate ribbon across top front lip covering fade seam
+  const plateX = x + 14;
+  const plateY = y - 22;
+  const plateW = w - 28;
+  const plateH = 42;
+  drawGlassCard(ctx, plateX, plateY, plateW, plateH, 14, {
+    borderColor: pal.avatarRim,
+    fillTop: 'rgba(11, 31, 58, 0.92)',
+    fillBottom: 'rgba(7, 21, 41, 0.96)',
+    highlightAlpha: 0.2,
+  });
 
   ctx.save();
-  ctx.shadowColor = 'rgba(3, 10, 23, 0.85)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 3;
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = `${rank === 1 ? '900 34px' : '800 28px'} ${FONT_DISPLAY}`;
-  ctx.fillText(formatPairPlayers(pair).toUpperCase(), cx, backY - 24, w + 12);
+  ctx.font = `${rank === 1 ? '900 28px' : '800 23px'} ${FONT_DISPLAY}`;
+  ctx.fillText(
+    formatPairPlayers(pair).toUpperCase(),
+    cx,
+    plateY + plateH / 2 + 1,
+    plateW - 18
+  );
   ctx.restore();
 
-  // Embossed Numeral and Title centered on Metallic Face
-  const numSize = rank === 1 ? 136 : rank === 2 ? 94 : 80;
-  const numY = rank === 1 ? y + 158 : rank === 2 ? y + 114 : y + 92;
+  // Embossed Numeral and Title centered on Metallic Face below the nameplate lip
+  const numSize = rank === 1 ? 124 : rank === 2 ? 88 : 76;
+  const numY = rank === 1 ? y + 168 : rank === 2 ? y + 124 : y + 104;
   ctx.textAlign = 'center';
   ctx.font = `900 ${numSize}px ${FONT_DISPLAY}`;
   ctx.fillStyle = pal.numeralHighlight;
-  ctx.fillText(String(rank), cx, numY + 2.5);
+  ctx.fillText(`#${rank}`, cx, numY + 2.5);
   ctx.fillStyle = pal.numeralInk;
-  ctx.fillText(String(rank), cx, numY);
+  ctx.fillText(`#${rank}`, cx, numY);
 
-  const titleY = rank === 1 ? y + 234 : rank === 2 ? y + 170 : y + 142;
+  const titleY = rank === 1 ? y + 244 : rank === 2 ? y + 178 : y + 150;
   ctx.fillStyle = pal.titleInk;
   ctx.font = `900 ${rank === 1 ? 30 : rank === 2 ? 25 : 23}px ${FONT_SANS}`;
   ctx.fillText(title, cx, titleY, w - 24);
@@ -1000,28 +1295,19 @@ function drawStats(
   items.forEach((item, idx) => {
     const x = startX + idx * (w + gap);
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(3, 10, 23, 0.72)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 6;
-    roundRect(ctx, x, y, w, 170, 26);
-    ctx.fillStyle = 'rgba(7, 21, 41, 0.78)';
-    ctx.fill();
-    ctx.restore();
-
-    roundRect(ctx, x, y, w, 170, 26);
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.32)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    drawGlassCard(ctx, x, y, w, 176, 28, {
+      borderColor:
+        idx === 0 ? 'rgba(212, 175, 55, 0.45)' : 'rgba(255, 255, 255, 0.26)',
+    });
 
     ctx.textAlign = 'center';
     ctx.fillStyle = idx === 0 ? theme.accent : '#FFFFFF';
     ctx.font = `900 66px ${FONT_DISPLAY}`;
-    ctx.fillText(item.val, x + w / 2, y + 84, w - 24);
+    ctx.fillText(item.val, x + w / 2, y + 88, w - 24);
 
-    ctx.fillStyle = '#9FB7D4';
+    ctx.fillStyle = '#B8CCE4';
     ctx.font = `700 21px ${FONT_SANS}`;
-    ctx.fillText(item.label, x + w / 2, y + 136, w - 24);
+    ctx.fillText(item.label, x + w / 2, y + 140, w - 24);
   });
 }
 
@@ -1095,13 +1381,18 @@ export async function renderStoryCardToCanvas(
   }
 
   const nameList = Array.from(playerNamesToLoad);
-  const [logoImg, ...loadedPhotos] = await Promise.all([
+  const [logoImg, loadedPhotos, loadedCutouts] = await Promise.all([
     loadImageSafe('/logo-fwb.png'),
-    ...nameList.map((name) => loadImageSafe(getPlayerPhotoUrl(name))),
+    Promise.all(nameList.map((name) => loadImageSafe(getPlayerPhotoUrl(name)))),
+    Promise.all(nameList.map((name) => loadImageSafe(getPlayerCutoutUrl(name)))),
   ]);
 
   const photos = new Map<string, HTMLImageElement | null>();
-  nameList.forEach((name, idx) => photos.set(name, loadedPhotos[idx] ?? null));
+  const cutouts = new Map<string, HTMLImageElement | null>();
+  nameList.forEach((name, idx) => {
+    photos.set(name, loadedPhotos[idx] ?? null);
+    cutouts.set(name, loadedCutouts[idx] ?? null);
+  });
 
   if (mode === 'podium') {
     const goldTheme = getTierTheme(MEDAL_STRUCTURE[0]);
@@ -1119,46 +1410,46 @@ export async function renderStoryCardToCanvas(
     );
 
     // Draw 2nd (silver left) & 3rd (bronze right) before 1st (tall gold center)
-    drawMetallic3DPodiumStep(ctx, photos, {
-      x: 72,
-      y: 992,
-      w: 286,
-      h: 226,
+    drawMetallic3DPodiumStep(ctx, cutouts, {
+      x: 62,
+      y: 984,
+      w: 296,
+      h: 224,
       topDepth: 28,
       rank: 2,
       title: 'Á QUÂN',
       pair: byRank[2],
-      bg1: '#334155',
-      bg2: '#1E3A8A',
-      rAvatar: 60,
+      cutoutMaxW: 175,
+      cutoutMaxH: 255,
+      cutoutSpread: 54,
     });
 
-    drawMetallic3DPodiumStep(ctx, photos, {
+    drawMetallic3DPodiumStep(ctx, cutouts, {
       x: 722,
-      y: 1034,
-      w: 286,
-      h: 184,
+      y: 1022,
+      w: 296,
+      h: 186,
       topDepth: 26,
       rank: 3,
       title: 'HẠNG BA',
       pair: byRank[3],
-      bg1: '#92400E',
-      bg2: '#0F766E',
-      rAvatar: 60,
+      cutoutMaxW: 170,
+      cutoutMaxH: 245,
+      cutoutSpread: 54,
     });
 
-    drawMetallic3DPodiumStep(ctx, photos, {
-      x: 372,
+    drawMetallic3DPodiumStep(ctx, cutouts, {
+      x: 368,
       y: 892,
-      w: 336,
-      h: 326,
+      w: 344,
+      h: 316,
       topDepth: 34,
       rank: 1,
       title: 'VÔ ĐỊCH',
       pair: byRank[1],
-      bg1: '#1D4ED8',
-      bg2: '#0F766E',
-      rAvatar: 74,
+      cutoutMaxW: 205,
+      cutoutMaxH: 305,
+      cutoutSpread: 66,
     });
 
     ctx.save();
@@ -1167,7 +1458,7 @@ export async function renderStoryCardToCanvas(
     ctx.textAlign = 'center';
     ctx.fillStyle = '#CBD5E1';
     ctx.font = `800 22px ${FONT_SANS}`;
-    ctx.fillText('VINH DANH HẠNG 4 – 7', 540, 1300);
+    ctx.fillText('VINH DANH HẠNG 4 – 7', 540, 1280);
     ctx.restore();
 
     const honorColors: [string, string][] = [
@@ -1181,33 +1472,30 @@ export async function renderStoryCardToCanvas(
       const pair = byRank[rank];
       const tierInfo = MEDAL_STRUCTURE.find((t) => t.rank === rank)!;
       const [c1, c2] = honorColors[idx];
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const cx = 76 + col * (448 + 32);
-      const cy = 1332 + row * (182 + 22);
-      const cw = 448;
-      const ch = 182;
+      const ry = 1312 + idx * (116 + 18);
 
-      roundRect(ctx, cx, cy, cw, ch, 26);
-      ctx.fillStyle = 'rgba(7, 21, 41, 0.74)';
+      drawGlassCard(ctx, 76, ry, 928, 116, 24, {
+        borderColor: 'rgba(212, 175, 55, 0.34)',
+      });
+
+      // Left rank pill
+      roundRect(ctx, 98, ry + 34, 78, 48, 14);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(252, 211, 77, 0.35)';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      roundRect(ctx, cx + 22, cy + 20, 112, 34, 10);
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.20)';
-      ctx.fill();
       ctx.fillStyle = '#FCD34D';
-      ctx.font = `800 18px ${FONT_SANS}`;
+      ctx.font = `900 32px ${FONT_DISPLAY}`;
       ctx.textAlign = 'center';
-      ctx.fillText(`HẠNG ${rank}`, cx + 78, cy + 43);
+      ctx.fillText(`#${rank}`, 137, ry + 69);
 
       drawPlayerAvatar(
         ctx,
-        cx + 54,
-        cy + 112,
-        34,
+        224,
+        ry + 58,
+        31,
         pair.players[0],
         photos.get(pair.players[0]) ?? null,
         c1,
@@ -1217,9 +1505,9 @@ export async function renderStoryCardToCanvas(
       );
       drawPlayerAvatar(
         ctx,
-        cx + 100,
-        cy + 112,
-        34,
+        266,
+        ry + 58,
+        31,
         pair.players[1],
         photos.get(pair.players[1]) ?? null,
         c2,
@@ -1231,13 +1519,33 @@ export async function renderStoryCardToCanvas(
       ctx.textAlign = 'left';
       ctx.fillStyle = '#FFFFFF';
       ctx.font = `900 28px ${FONT_SANS}`;
-      ctx.fillText(formatPairPlayers(pair), cx + 152, cy + 106, cw - 172);
+      ctx.fillText(formatPairPlayers(pair), 324, ry + 54, 520);
 
-      ctx.fillStyle = '#C1D0E1';
-      ctx.font = `600 18px ${FONT_SANS}`;
+      ctx.fillStyle = '#B8CCE4';
+      ctx.font = `600 20px ${FONT_SANS}`;
       const shortTitle = tierInfo.title.replace(/\s*\(Hạng \d+\)/, '');
-      ctx.fillText(shortTitle, cx + 152, cy + 140, cw - 172);
+      ctx.fillText(shortTitle, 324, ry + 86, 520);
+
+      // Right bronze medal chip
+      roundRect(ctx, 876, ry + 38, 104, 40, 20);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(252, 211, 77, 0.42)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#FCD34D';
+      ctx.font = `800 18px ${FONT_SANS}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('2 HCĐ', 928, ry + 64);
     });
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(184, 204, 228, 0.65)';
+    ctx.font = `700 18px ${FONT_SANS}`;
+    ctx.fillText('FWB OPEN 2026  ·  ĐẬP NHAU CUỐI NĂM  ·  20.12.2026', 540, 1882);
+    ctx.restore();
 
     return;
   }
@@ -1249,97 +1557,98 @@ export async function renderStoryCardToCanvas(
     drawPodiumArenaBackdrop(ctx);
     drawHeader(ctx, theme, logoImg, db, undefined, true);
 
+    const watermarkLabel =
+      stats.tier?.rank === 1
+        ? 'CHAMPIONS'
+        : stats.tier?.rank === 2
+        ? 'Á QUÂN'
+        : stats.tier?.rank === 3
+        ? 'HẠNG BA'
+        : 'FWB 2026';
+
+    // Depth watermark behind hero duo
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.font = `900 162px ${FONT_DISPLAY}`;
+    ctx.fillText(watermarkLabel, 540, 628, 980);
+
+    ctx.fillStyle = 'rgba(253, 230, 138, 0.16)';
+    ctx.font = `900 185px ${FONT_DISPLAY}`;
+    ctx.fillText(selectedPair.id, 845, 810, 400);
+    ctx.restore();
+
+    // Radial spotlight bloom behind duo
+    ctx.save();
+    const pairBloom = ctx.createRadialGradient(540, 780, 20, 540, 780, 420);
+    pairBloom.addColorStop(0, theme.accentGlow);
+    pairBloom.addColorStop(0.55, 'rgba(56, 189, 248, 0.1)');
+    pairBloom.addColorStop(1, 'rgba(7, 21, 41, 0)');
+    ctx.fillStyle = pairBloom;
+    ctx.fillRect(60, 430, 960, 700);
+    ctx.restore();
+
     if (stats.tier?.rank === 1) {
       ctx.save();
-      ctx.shadowColor = 'rgba(250, 204, 21, 0.55)';
+      ctx.shadowColor = 'rgba(250, 204, 21, 0.6)';
       ctx.shadowBlur = 18;
-      drawCrown(ctx, 540, 494);
+      drawCrown(ctx, 540, 488);
       ctx.restore();
     }
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(3, 10, 23, 0.78)';
-    ctx.shadowBlur = 22;
-    ctx.shadowOffsetY = 8;
-    drawPlayerAvatar(
-      ctx,
-      392,
-      706,
-      166,
-      selectedPair.players[0],
-      photos.get(selectedPair.players[0]) ?? null,
-      '#1D4ED8',
-      '#0F766E',
-      theme.accent,
-      8
-    );
-    drawPlayerAvatar(
-      ctx,
-      688,
-      706,
-      166,
-      selectedPair.players[1],
-      photos.get(selectedPair.players[1]) ?? null,
-      '#0F766E',
-      '#1E3A8A',
-      theme.accent,
-      8
-    );
-    ctx.restore();
+    drawCutoutPairOnStage(ctx, cutouts, selectedPair, {
+      cx: 540,
+      footY: 1126,
+      maxW: 430,
+      maxH: 575,
+      spread: 175,
+      accent: theme.accent,
+      rimGlowColor: theme.accentGlow,
+      fadeStart: 0.72,
+      fallbackRadius: 155,
+    });
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(3, 10, 23, 0.85)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 4;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `900 72px ${FONT_DISPLAY}`;
-    ctx.fillText(formatPairPlayers(selectedPair).toUpperCase(), 540, 956, 920);
-    ctx.restore();
-
-    roundRect(ctx, 422, 988, 236, 48, 24);
-    ctx.fillStyle = 'rgba(7, 21, 41, 0.78)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.38)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#E2E8F0';
-    ctx.font = `800 23px ${FONT_SANS}`;
-    ctx.fillText(`CẶP ${selectedPair.id} · BẢNG ${selectedPair.group}`, 540, 1020);
-
-    // 3D Metallic Plinth for Pair Ranking & Summary
+    // 3D Metallic Plinth for Pair Name, Rank & Playoff Summary
     const { pal } = drawMetallic3DBox(ctx, {
-      x: 90,
-      y: 1106,
-      w: 900,
-      h: 168,
-      topDepth: 20,
+      x: 84,
+      y: 1084,
+      w: 912,
+      h: 196,
+      topDepth: 22,
       rankKey,
     });
 
     ctx.textAlign = 'center';
-    ctx.font = `900 44px ${FONT_DISPLAY}`;
+    ctx.font = `900 66px ${FONT_DISPLAY}`;
     ctx.fillStyle = pal.numeralHighlight;
-    ctx.fillText(theme.rankText, 540, 1178.5, 840);
+    ctx.fillText(formatPairPlayers(selectedPair).toUpperCase(), 540, 1160.5, 860);
     ctx.fillStyle = pal.numeralInk;
-    ctx.fillText(theme.rankText, 540, 1176, 840);
+    ctx.fillText(formatPairPlayers(selectedPair).toUpperCase(), 540, 1158, 860);
 
-    roundRect(ctx, 210, 1204, 660, 44, 22);
-    ctx.fillStyle = 'rgba(7, 21, 41, 0.88)';
+    ctx.fillStyle = pal.titleInk;
+    ctx.font = `900 25px ${FONT_SANS}`;
+    ctx.fillText(theme.rankText, 540, 1202, 840);
+
+    roundRect(ctx, 190, 1222, 700, 42, 21);
+    ctx.fillStyle = 'rgba(7, 21, 41, 0.9)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.fillStyle = '#E2E8F0';
-    ctx.font = `700 22px ${FONT_SANS}`;
-    ctx.fillText(stats.playoffSummary, 540, 1234, 620);
+    ctx.font = `700 20px ${FONT_SANS}`;
+    ctx.fillText(
+      `${selectedPair.id} · BẢNG ${selectedPair.group}  ·  ${stats.playoffSummary}`,
+      540,
+      1250,
+      660
+    );
 
     const diffLabel =
       stats.pointDiff > 0 ? `+${stats.pointDiff}` : String(stats.pointDiff);
     drawStats(
       ctx,
-      1348,
+      1352,
       [
         { val: `${stats.wins}/${stats.played}`, label: 'TRẬN THẮNG' },
         { val: String(stats.pointsFor), label: 'ĐIỂM GHI' },
@@ -1348,23 +1657,20 @@ export async function renderStoryCardToCanvas(
       theme
     );
 
-    if (stats.longestStreak > 0) {
-      roundRect(ctx, 140, 1564, 800, 92, 24);
-      ctx.fillStyle = 'rgba(7, 21, 41, 0.74)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#E2E8F0';
-      ctx.font = `700 24px ${FONT_SANS}`;
-      ctx.fillText(
-        `Chuỗi điểm dài nhất: +${stats.longestStreak} điểm liên tiếp`,
-        540,
-        1618,
-        740
-      );
-    }
+    drawGlassCard(ctx, 90, 1572, 900, 92, 26, {
+      borderColor: 'rgba(212, 175, 55, 0.34)',
+    });
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = `700 24px ${FONT_SANS}`;
+    ctx.fillText(
+      stats.longestStreak > 0
+        ? `Chuỗi điểm dài nhất: +${stats.longestStreak} điểm liên tiếp`
+        : 'FRIENDS WITH BADMINTON  ·  20.12.2026',
+      540,
+      1626,
+      820
+    );
 
     return;
   }
@@ -1385,89 +1691,82 @@ export async function renderStoryCardToCanvas(
   drawPodiumArenaBackdrop(ctx);
   drawHeader(ctx, theme, logoImg, db, undefined, true);
 
+  // Layer 1: Depth-Layered Giant Metallic Typography BEHIND the Player
+  const upperName = targetName.toUpperCase();
+  const depthFontSize =
+    upperName.length <= 5 ? 225 : upperName.length <= 7 ? 185 : 150;
+
+  const metalTextGrad = ctx.createLinearGradient(0, 480, 0, 720);
+  if (rankKey === 2) {
+    metalTextGrad.addColorStop(0, '#FFFFFF');
+    metalTextGrad.addColorStop(0.5, '#CBD5E1');
+    metalTextGrad.addColorStop(1, '#64748B');
+  } else if (rankKey === 3) {
+    metalTextGrad.addColorStop(0, '#FFEDD5');
+    metalTextGrad.addColorStop(0.5, '#F59E0B');
+    metalTextGrad.addColorStop(1, '#92400E');
+  } else {
+    metalTextGrad.addColorStop(0, '#FFFBEB');
+    metalTextGrad.addColorStop(0.5, theme.accent);
+    metalTextGrad.addColorStop(1, '#9A6B12');
+  }
+
+  ctx.save();
+  ctx.shadowColor = theme.accentGlow;
+  ctx.shadowBlur = 32;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = metalTextGrad;
+  ctx.font = `900 ${depthFontSize}px ${FONT_DISPLAY}`;
+  ctx.fillText(upperName, 540, 682, 940);
+
+  const depthRankLabel = stats.tier ? `#${stats.tier.rank}` : ownerPair.id;
+  ctx.font = `900 156px ${FONT_DISPLAY}`;
+  ctx.fillText(depthRankLabel, 838, 868, 360);
+  ctx.restore();
+
+  // Soft radial spotlight aura behind solo player
+  ctx.save();
+  const soloBloom = ctx.createRadialGradient(540, 800, 20, 540, 800, 380);
+  soloBloom.addColorStop(0, theme.accentGlow);
+  soloBloom.addColorStop(0.55, 'rgba(56, 189, 248, 0.12)');
+  soloBloom.addColorStop(1, 'rgba(7, 21, 41, 0)');
+  ctx.fillStyle = soloBloom;
+  ctx.fillRect(100, 440, 880, 860);
+  ctx.restore();
+
   if (stats.tier?.rank === 1) {
     ctx.save();
-    ctx.shadowColor = 'rgba(250, 204, 21, 0.55)';
+    ctx.shadowColor = 'rgba(250, 204, 21, 0.6)';
     ctx.shadowBlur = 18;
-    drawCrown(ctx, 540, 444);
+    drawCrown(ctx, 540, 474);
     ctx.restore();
   }
 
-  const px = 260;
-  const py = 472;
-  const pw = 560;
-  const ph = 618;
+  // Layer 2: Hero Cutout Portrait IN FRONT of Giant Typography
+  drawCutoutPortrait(ctx, cutouts.get(targetName) ?? null, {
+    name: targetName,
+    cx: 540,
+    footY: 1320,
+    maxW: 700,
+    maxH: 740,
+    accent: theme.accent,
+    rimGlowColor: theme.accentGlow,
+    fadeStart: 0.72,
+    fallbackRadius: 195,
+  });
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(3, 10, 23, 0.82)';
-  ctx.shadowBlur = 28;
-  ctx.shadowOffsetY = 10;
-  roundRect(ctx, px, py, pw, ph, 40);
-  ctx.fillStyle = '#071529';
-  ctx.fill();
-  ctx.restore();
-
-  ctx.save();
-  roundRect(ctx, px, py, pw, ph, 40);
-  ctx.clip();
-
-  const mainPhoto = photos.get(targetName) ?? null;
-  if (mainPhoto) {
-    drawCoverImage(ctx, mainPhoto, px, py, pw, ph, 0.2);
-  } else {
-    const pg = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    pg.addColorStop(0, '#1E3A8A');
-    pg.addColorStop(1, '#0F766E');
-    ctx.fillStyle = pg;
-    ctx.fillRect(px, py, pw, ph);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    ctx.beginPath();
-    ctx.arc(540, py + 225, 122, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(540, py + 600, 250, 205, 0, Math.PI, 0, false);
-    ctx.fill();
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `900 146px ${FONT_DISPLAY}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(getPlayerInitials(targetName), 540, py + ph * 0.44);
-  }
-
-  const fade = ctx.createLinearGradient(0, py + ph - 170, 0, py + ph);
-  fade.addColorStop(0, 'rgba(7,21,41,0)');
-  fade.addColorStop(1, 'rgba(7,21,41,0.78)');
-  ctx.fillStyle = fade;
-  ctx.fillRect(px, py + ph - 170, pw, 170);
-  ctx.restore();
-
-  roundRect(ctx, px, py, pw, ph, 40);
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = 6;
-  ctx.stroke();
-
-  // Partner badge bottom-right of portrait
-  ctx.save();
-  ctx.shadowColor = 'rgba(3, 10, 23, 0.78)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 5;
-  roundRect(ctx, 540, py + ph - 52, 326, 86, 43);
-  ctx.fillStyle = 'rgba(7, 21, 41, 0.92)';
-  ctx.fill();
-  ctx.restore();
-
-  roundRect(ctx, 540, py + ph - 52, 326, 86, 43);
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  // Layer 3: Floating Partner Glass Pill
+  drawGlassCard(ctx, 574, 1176, 416, 84, 42, {
+    borderColor: theme.accent,
+    fillTop: 'rgba(16, 42, 76, 0.8)',
+    fillBottom: 'rgba(7, 21, 41, 0.92)',
+  });
 
   drawPlayerAvatar(
     ctx,
-    586,
-    py + ph - 9,
-    32,
+    620,
+    1218,
+    30,
     partnerName,
     photos.get(partnerName) ?? null,
     '#1D4ED8',
@@ -1477,43 +1776,34 @@ export async function renderStoryCardToCanvas(
   );
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#9FB7D4';
-  ctx.font = `700 19px ${FONT_SANS}`;
-  ctx.fillText(`ĐỒNG ĐỘI · ${ownerPair.id}`, 634, py + ph - 17);
+  ctx.fillStyle = '#B8CCE4';
+  ctx.font = `700 18px ${FONT_SANS}`;
+  ctx.fillText(`ĐỒNG ĐỘI · ${ownerPair.id}`, 664, 1210, 300);
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `900 26px ${FONT_SANS}`;
-  ctx.fillText(partnerName, 634, py + ph + 17, 210);
+  ctx.fillText(partnerName, 664, 1242, 300);
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(3, 10, 23, 0.85)';
-  ctx.shadowBlur = 14;
-  ctx.shadowOffsetY = 4;
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `900 88px ${FONT_DISPLAY}`;
-  ctx.fillText(targetName.toUpperCase(), 540, 1208, 860);
-  ctx.restore();
-
-  // Sleek 3D Metallic Rank Bar
+  // Layer 4: 3D Metallic Rank Bar
   const { pal } = drawMetallic3DBox(ctx, {
-    x: 130,
-    y: 1258,
-    w: 820,
-    h: 74,
-    topDepth: 14,
+    x: 90,
+    y: 1296,
+    w: 900,
+    h: 86,
+    topDepth: 16,
     rankKey,
   });
 
   ctx.textAlign = 'center';
   ctx.font = `900 28px ${FONT_SANS}`;
   ctx.fillStyle = pal.numeralHighlight;
-  ctx.fillText(theme.rankText, 540, 1307, 780);
+  ctx.fillText(theme.rankText, 540, 1352, 820);
   ctx.fillStyle = pal.numeralInk;
-  ctx.fillText(theme.rankText, 540, 1305, 780);
+  ctx.fillText(theme.rankText, 540, 1350, 820);
 
+  // Layer 5: 3 Liquid Glass Stat Cards
   drawStats(
     ctx,
-    1404,
+    1446,
     [
       { val: `${stats.wins}/${stats.played}`, label: 'TRẬN THẮNG' },
       { val: String(stats.pointsFor), label: 'TỔNG ĐIỂM' },
@@ -1521,4 +1811,16 @@ export async function renderStoryCardToCanvas(
     ],
     theme
   );
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(184, 204, 228, 0.72)';
+  ctx.font = `700 20px ${FONT_SANS}`;
+  ctx.fillText(
+    `FWB OPEN 2026  ·  CẶP ${ownerPair.id} (${formatPairPlayers(ownerPair)})`,
+    540,
+    1690,
+    900
+  );
+  ctx.restore();
 }
