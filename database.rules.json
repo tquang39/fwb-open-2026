@@ -1,0 +1,24 @@
+{
+  "rules": {
+    ".read": true,
+    "tournament": {
+      ".write": true,
+      ".validate": "newData.hasChildren(['title', 'startTime', 'lateMode'])"
+    },
+    "courts": {
+      ".write": true,
+      "$courtId": {
+        ".validate": "$courtId === '1' || $courtId === '2'"
+      }
+    },
+    "pairs": {
+      ".write": true
+    },
+    "matches": {
+      ".write": true,
+      "$matchId": {
+        ".validate": "newData.hasChildren(['id', 'court', 'status'])"
+      }
+    }
+  }
+}
