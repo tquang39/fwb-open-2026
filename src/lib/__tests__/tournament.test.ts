@@ -95,9 +95,9 @@ describe('7-pair / 15-match tournament logic, 6-referee fixed pool, lateMode & t
     };
 
     finishMatch('m1', 'A', 21, 15);
-    finishMatch('m3', 'A', 21, 12);
-    finishMatch('m5', 'A', 21, 14);
-    finishMatch('m6', 'A', 21, 10);
+    finishMatch('m2', 'A', 21, 12);
+    finishMatch('m3', 'A', 21, 14);
+    finishMatch('m5', 'A', 21, 10);
     finishMatch('m7', 'A', 21, 11);
     finishMatch('m9', 'A', 21, 16);
 
@@ -107,13 +107,13 @@ describe('7-pair / 15-match tournament logic, 6-referee fixed pool, lateMode & t
     expect(stA.rows.map((r) => r.pairId)).toEqual(['A1', 'A2', 'A3', 'A4']);
 
     const tieDb = createFreshSeedData();
-    tieDb.matches.m2.status = 'finished';
-    tieDb.matches.m2.winnerSide = 'A';
-    tieDb.matches.m2.sets[0] = { a: 21, b: 19, pointHistory: [], initialServe: null };
-
     tieDb.matches.m4.status = 'finished';
     tieDb.matches.m4.winnerSide = 'A';
     tieDb.matches.m4.sets[0] = { a: 21, b: 19, pointHistory: [], initialServe: null };
+
+    tieDb.matches.m6.status = 'finished';
+    tieDb.matches.m6.winnerSide = 'A';
+    tieDb.matches.m6.sets[0] = { a: 21, b: 19, pointHistory: [], initialServe: null };
 
     tieDb.matches.m8.status = 'finished';
     tieDb.matches.m8.winnerSide = 'B';
@@ -255,15 +255,15 @@ describe('Round 5 Court 2 smart schedule (Solution 3: early promotion + open-pla
 
   it('promotes m12 (Phân Hạng) to Round 5 Court 2 when A4 is locked 0-3 after R4', () => {
     const db = createFreshSeedData();
-    // Group A pre-m9: m1(A1>A2), m3(A3>A4), m5(A1>A3), m6(A2>A4), m7(A1>A4) -> A4 is 0-3
+    // Group A pre-m9: m1(A1>A2), m2(A3>A4), m3(A1>A3), m5(A2>A4), m7(A1>A4) -> A4 is 0-3
     finishMatch(db, 'm1', 'A');
+    finishMatch(db, 'm2', 'A');
     finishMatch(db, 'm3', 'A');
     finishMatch(db, 'm5', 'A');
-    finishMatch(db, 'm6', 'A');
     finishMatch(db, 'm7', 'A');
-    // Group B finished: m2(B1>B2), m4(B2>B3), m8(B1>B3) -> B1 2-0, B2 1-1, B3 0-2
-    finishMatch(db, 'm2', 'A');
+    // Group B finished: m4(B1>B2), m6(B2>B3), m8(B1>B3) -> B1 2-0, B2 1-1, B3 0-2
     finishMatch(db, 'm4', 'A');
+    finishMatch(db, 'm6', 'A');
     finishMatch(db, 'm8', 'A');
 
     const early = getEarlyLockedGroupARanks(db);
@@ -300,15 +300,15 @@ describe('Round 5 Court 2 smart schedule (Solution 3: early promotion + open-pla
 
   it('promotes m10 (BK1) to Round 5 Court 2 when only A1 is locked 3-0 and A4 is 1-2', () => {
     const db = createFreshSeedData();
-    // m1(A1>A2), m3(A4>A3), m5(A1>A3), m6(A2>A4), m7(A1>A4) -> A1 is 3-0, A4 is 1-2, A2 1-1, A3 0-2
+    // m1(A1>A2), m2(A4>A3), m3(A1>A3), m5(A2>A4), m7(A1>A4) -> A1 is 3-0, A4 is 1-2, A2 1-1, A3 0-2
     finishMatch(db, 'm1', 'A');
-    finishMatch(db, 'm3', 'B');
+    finishMatch(db, 'm2', 'B');
+    finishMatch(db, 'm3', 'A');
     finishMatch(db, 'm5', 'A');
-    finishMatch(db, 'm6', 'A');
     finishMatch(db, 'm7', 'A');
     // Group B finished
-    finishMatch(db, 'm2', 'A');
     finishMatch(db, 'm4', 'A');
+    finishMatch(db, 'm6', 'A');
     finishMatch(db, 'm8', 'A');
 
     const early = getEarlyLockedGroupARanks(db);
@@ -338,14 +338,14 @@ describe('Round 5 Court 2 smart schedule (Solution 3: early promotion + open-pla
 
   it('falls back to open-play with idle pairs when Group A is contested before m9', () => {
     const db = createFreshSeedData();
-    // m1(A1>A2), m3(A3>A4), m5(A3>A1), m6(A2>A4), m7(A4>A1) -> A1 1-2, A4 1-2, A2 1-1, A3 2-0 (or A1 2-1, A4 1-2, A2 1-1, A3 1-1)
-    finishMatch(db, 'm1', 'A'); // A1>A2
-    finishMatch(db, 'm3', 'B'); // A4>A3
-    finishMatch(db, 'm5', 'B'); // A3>A1
-    finishMatch(db, 'm6', 'A'); // A2>A4
-    finishMatch(db, 'm7', 'A'); // A1>A4 -> A1 2-1, A4 1-2, A2 1-1, A3 1-1
-    finishMatch(db, 'm2', 'A');
+    // m1(A1>A2), m2(A4>A3), m3(A3>A1), m5(A2>A4), m7(A1>A4) -> A1 2-1, A4 1-2, A2 1-1, A3 1-1
+    finishMatch(db, 'm1', 'A');
+    finishMatch(db, 'm2', 'B');
+    finishMatch(db, 'm3', 'B');
+    finishMatch(db, 'm5', 'A');
+    finishMatch(db, 'm7', 'A');
     finishMatch(db, 'm4', 'A');
+    finishMatch(db, 'm6', 'A');
     finishMatch(db, 'm8', 'A');
 
     const early = getEarlyLockedGroupARanks(db);
@@ -366,7 +366,7 @@ describe('Round 5 Court 2 smart schedule (Solution 3: early promotion + open-pla
   it('never mistakes 1st place for 4th place when finished matches have null winnerSide (0-0 T-B)', () => {
     const db = createFreshSeedData();
     // Simulate finished status with missing winnerSide (e.g. score edited without winner)
-    ['m1', 'm3', 'm5', 'm6', 'm7', 'm2', 'm4', 'm8'].forEach((id) => {
+    ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'].forEach((id) => {
       db.matches[id].status = 'finished';
       db.matches[id].winnerSide = null;
       db.matches[id].sets[0] = { a: 21, b: 14, pointHistory: [], initialServe: null };
@@ -388,7 +388,7 @@ describe('Round 5 Court 2 smart schedule (Solution 3: early promotion + open-pla
 
   it('excludes A2 and A3 (playing m9) from early Round 5 promotion even under manualGroupOrder', () => {
     const db = createFreshSeedData();
-    ['m1', 'm3', 'm5', 'm6', 'm7', 'm2', 'm4', 'm8'].forEach((id) => finishMatch(db, id, 'A'));
+    ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'].forEach((id) => finishMatch(db, id, 'A'));
     // Admin places A2 1st and A3 4th manually before m9 finishes
     db.tournament.manualGroupOrder.A = ['A2', 'A1', 'A4', 'A3'];
 
@@ -404,20 +404,47 @@ describe('Round 5 Court 2 smart schedule (Solution 3: early promotion + open-pla
 
   it('invalidates promoted m12 if Group A result changes so A4 is no longer locked 4th', () => {
     const db = createFreshSeedData();
-    ['m1', 'm3', 'm5', 'm6', 'm7', 'm2', 'm4', 'm8'].forEach((id) => finishMatch(db, id, 'A'));
+    ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'].forEach((id) => finishMatch(db, id, 'A'));
 
     const promoted = applyRound5Court2Promotion(db, 'm12');
     expect(promoted.applied).toBe(true);
     expect(isCurrentRound5PromotionStillValid(promoted.db)).toBe(true);
 
-    // Now edit m6 so A4 beats A2 (A4 becomes 1-2, no longer guaranteed 4th)
-    promoted.db.matches.m6.winnerSide = 'B';
-    promoted.db.matches.m6.sets[0] = { a: 14, b: 21, pointHistory: [], initialServe: null };
+    // Now edit m5 (A2 vs A4) so A4 beats A2 (A4 becomes 1-2, no longer guaranteed 4th)
+    promoted.db.matches.m5.winnerSide = 'B';
+    promoted.db.matches.m5.sets[0] = { a: 14, b: 21, pointHistory: [], initialServe: null };
 
     expect(isCurrentRound5PromotionStillValid(promoted.db)).toBe(false);
     const reverted = revertRound5Court2PromotionOnDB(promoted.db);
     expect(reverted.applied).toBe(true);
     expect(reverted.db.matches.m12.round).toBe(6);
     expect(reverted.db.matches.m13.round).toBe(7);
+  });
+
+  it('ensures balanced Round 1-5 spacing: no pair plays 3 rounds in a row and no Group B pair rests 3 rounds in a row', () => {
+    const db = createFreshSeedData();
+    const maxConsecutive = (flags: boolean[]): number => {
+      let best = 0;
+      let cur = 0;
+      for (const f of flags) {
+        cur = f ? cur + 1 : 0;
+        if (cur > best) best = cur;
+      }
+      return best;
+    };
+
+    for (const pair of Object.values(db.pairs)) {
+      const playedFlags = [1, 2, 3, 4, 5].map((r) =>
+        Object.values(db.matches).some(
+          (m) => m.round === r && (m.pairASource === pair.id || m.pairBSource === pair.id)
+        )
+      );
+      expect(maxConsecutive(playedFlags)).toBeLessThanOrEqual(2);
+
+      if (pair.group === 'B') {
+        const restFlags = playedFlags.map((p) => !p);
+        expect(maxConsecutive(restFlags)).toBeLessThanOrEqual(2);
+      }
+    }
   });
 });

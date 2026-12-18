@@ -362,7 +362,10 @@ export function computeMatchRefPlan(db: TournamentDB): Record<string, string | n
 
   const plan: Record<string, string | null> = {};
   const projectedCounts: Record<string, number> = {};
-  const lastRefByCourt: Record<CourtId, string | null> = { '1': null, '2': null };
+  const lastRefByCourt: Record<CourtId, { name: string; round: number } | null> = {
+    '1': null,
+    '2': null,
+  };
 
   for (let r = 1; r <= 8; r += 1) {
     const roundMatches = Object.values(db.matches)
@@ -378,7 +381,7 @@ export function computeMatchRefPlan(db: TournamentDB): Record<string, string | n
         plan[m.id] = m.actualMainRef;
         usedInRound.add(m.actualMainRef);
         projectedCounts[m.actualMainRef] = (projectedCounts[m.actualMainRef] ?? 0) + 1;
-        lastRefByCourt[cid] = m.actualMainRef;
+        lastRefByCourt[cid] = { name: m.actualMainRef, round: r };
       }
     }
 
@@ -430,7 +433,8 @@ export function computeMatchRefPlan(db: TournamentDB): Record<string, string | n
       }
 
       const orderSource = usingPool ? pool : allPlayers;
-      const stickyRef = lastRefByCourt[cid];
+      const prevOnCourt = lastRefByCourt[cid];
+      const stickyRef = prevOnCourt && prevOnCourt.round === r - 1 ? prevOnCourt.name : null;
       candidates.sort((a, b) => {
         const diff = (projectedCounts[a] ?? 0) - (projectedCounts[b] ?? 0);
         if (diff !== 0) return diff;
@@ -446,7 +450,7 @@ export function computeMatchRefPlan(db: TournamentDB): Record<string, string | n
       if (chosen) {
         usedInRound.add(chosen);
         projectedCounts[chosen] = (projectedCounts[chosen] ?? 0) + 1;
-        lastRefByCourt[cid] = chosen;
+        lastRefByCourt[cid] = { name: chosen, round: r };
       }
     }
   }
@@ -756,17 +760,19 @@ export interface EarlyLockedGroupARanks {
   lockedRank4: Pair | null;
 }
 
-const GROUP_A_PRE_M9_IDS = ['m1', 'm3', 'm5', 'm6', 'm7'] as const;
-
 /**
  * Checks whether Group A rank 1 (3-0) or rank 4 (0-3) is already mathematically
- * locked after m1, m3, m5, m6, m7 finish, before the final Group A match m9.
+ * locked after the first 5 Group A matches finish, before the final Group A match m9.
  */
 export function getEarlyLockedGroupARanks(db: TournamentDB): EarlyLockedGroupARanks {
-  const groupAExceptM9Done = GROUP_A_PRE_M9_IDS.every((id) => {
-    const m = db.matches[id];
-    return m?.status === 'finished' && (m.winnerSide === 'A' || m.winnerSide === 'B');
-  });
+  const preM9GroupAMatches = Object.values(db.matches).filter(
+    (m) => m.stage === 'group_a' && m.id !== 'm9'
+  );
+  const groupAExceptM9Done =
+    preM9GroupAMatches.length === 5 &&
+    preM9GroupAMatches.every(
+      (m) => m.status === 'finished' && (m.winnerSide === 'A' || m.winnerSide === 'B')
+    );
   if (!groupAExceptM9Done || db.matches.m9?.status === 'finished') {
     return {
       groupAExceptM9Done,

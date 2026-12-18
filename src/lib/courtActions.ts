@@ -53,11 +53,12 @@ export function normalizeTournamentDB(raw: Partial<TournamentDB> | null | undefi
     return fresh;
   }
 
-  // Auto-upgrade legacy 6-pair / 11-match DB if no matches have started yet
+  // Auto-upgrade legacy 6-pair / 11-match DB or old unbalanced group schedule if no matches have started yet
   const isLegacySchema = !raw.pairs?.A4 || !raw.matches?.m15;
   const isPreFixedRefSchema = !Array.isArray(raw.tournament.refereePool);
+  const isOldGroupSchedule = raw.matches.m2?.stage !== 'group_a';
   const anyStarted = Object.values(raw.matches).some((m) => m && m.status !== 'upcoming');
-  if ((isLegacySchema || isPreFixedRefSchema) && !anyStarted) {
+  if ((isLegacySchema || isPreFixedRefSchema || isOldGroupSchedule) && !anyStarted) {
     return {
       ...fresh,
       tournament: {
