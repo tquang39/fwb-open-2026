@@ -1,12 +1,14 @@
-import React, { useMemo } from 'react';
-import { ChevronRight, Pin } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Camera, ChevronRight, Pin } from 'lucide-react';
 import { useTournament } from '../context/TournamentContext';
 import { getPlayersFromPairs } from '../lib/seed';
 import { formatMatchTimeRange } from '../lib/time';
 import { computeMatchRefPlan, resolvePair } from '../lib/tournament';
+import { StoryCardModal } from './StoryCardModal';
 
 export const MyScheduleCard: React.FC = () => {
   const { db, myPlayer, isRefereeKiosk, openPlayerPicker } = useTournament();
+  const [openStory, setOpenStory] = useState(false);
 
   const playersList = useMemo(() => getPlayersFromPairs(db.pairs), [db.pairs]);
 
@@ -88,57 +90,83 @@ export const MyScheduleCard: React.FC = () => {
   }
 
   return (
-    <button
-      type="button"
-      onClick={openPlayerPicker}
-      className="w-full min-h-[56px] text-left bg-surface border border-border rounded-card p-3 flex items-center gap-3 active:bg-surface-subtle transition-colors"
-    >
-      <div className="size-9 rounded-chip bg-surface-tint text-ink flex items-center justify-center shrink-0">
-        <Pin className="w-4 h-4" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[13.5px] font-extrabold text-ink">Của tôi</span>
-          {playerInfo && (
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-navy-950 text-white">
-              {playerInfo.name} · {playerInfo.pairId}
-            </span>
-          )}
-        </div>
+    <>
+      <div className="w-full min-h-[56px] bg-surface border border-border rounded-card p-3 flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={openPlayerPicker}
+          className="flex-1 min-w-0 text-left flex items-center gap-3 active:opacity-80 transition-opacity"
+        >
+          <div className="size-9 rounded-chip bg-surface-tint text-ink flex items-center justify-center shrink-0">
+            <Pin className="w-4 h-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[13.5px] font-extrabold text-ink">Của tôi</span>
+              {playerInfo && (
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-navy-950 text-white">
+                  {playerInfo.name} · {playerInfo.pairId}
+                </span>
+              )}
+            </div>
 
-        {!playerInfo ? (
-          <p className="text-[12px] text-ink-muted mt-0.5">
-            Chạm để chọn tên của bạn — ghim lịch đánh &amp; lịch cầm máy
-          </p>
-        ) : (
-          <div className="mt-1 flex flex-col gap-0.5 text-[12px] text-ink-muted">
-            {summary?.nextPlayMatch ? (
-              <p className="truncate">
-                <span className="font-bold text-ink">
-                  {summary.nextPlayMatch.isLive ? 'Đang đánh' : 'Sắp đánh'}:
-                </span>{' '}
-                {summary.nextPlayMatch.courtName} ({summary.nextPlayMatch.time}) gặp{' '}
-                {summary.nextPlayMatch.opponent}
+            {!playerInfo ? (
+              <p className="text-[12px] text-ink-muted mt-0.5">
+                Chạm để chọn tên của bạn — ghim lịch đánh &amp; lịch cầm máy
               </p>
             ) : (
-              <p>Đã hoàn thành các trận đã xác định lịch đấu.</p>
-            )}
-            {summary?.nextRefMatch ? (
-              <p className="truncate">
-                <span className="font-bold text-handoff-ink">Trọng tài:</span>{' '}
-                {summary.nextRefMatch.courtName} ({summary.nextRefMatch.time}) · Cầm máy bấm điểm
-              </p>
-            ) : (
-              !summary?.isInRefPool && (
-                <p className="truncate text-live-ink font-semibold">
-                  Không thuộc tổ trọng tài (chỉ thi đấu)
-                </p>
-              )
+              <div className="mt-1 flex flex-col gap-0.5 text-[12px] text-ink-muted">
+                {summary?.nextPlayMatch ? (
+                  <p className="truncate">
+                    <span className="font-bold text-ink">
+                      {summary.nextPlayMatch.isLive ? 'Đang đánh' : 'Sắp đánh'}:
+                    </span>{' '}
+                    {summary.nextPlayMatch.courtName} ({summary.nextPlayMatch.time}) gặp{' '}
+                    {summary.nextPlayMatch.opponent}
+                  </p>
+                ) : (
+                  <p>Đã hoàn thành các trận đã xác định lịch đấu.</p>
+                )}
+                {summary?.nextRefMatch ? (
+                  <p className="truncate">
+                    <span className="font-bold text-handoff-ink">Trọng tài:</span>{' '}
+                    {summary.nextRefMatch.courtName} ({summary.nextRefMatch.time}) · Cầm máy bấm điểm
+                  </p>
+                ) : (
+                  !summary?.isInRefPool && (
+                    <p className="truncate text-live-ink font-semibold">
+                      Không thuộc tổ trọng tài (chỉ thi đấu)
+                    </p>
+                  )
+                )}
+              </div>
             )}
           </div>
+          {!playerInfo && <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />}
+        </button>
+
+        {playerInfo && (
+          <button
+            type="button"
+            onClick={() => setOpenStory(true)}
+            aria-label={`Xuất ảnh kỷ niệm cho ${playerInfo.name}`}
+            className="min-h-[40px] px-2.5 py-1.5 rounded-chip bg-navy-950 text-gold text-[11.5px] font-extrabold inline-flex items-center gap-1.5 shrink-0 active:scale-95 transition-transform"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span>Ảnh</span>
+          </button>
         )}
       </div>
-      <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
-    </button>
+
+      {playerInfo && (
+        <StoryCardModal
+          open={openStory}
+          onClose={() => setOpenStory(false)}
+          initialMode="solo"
+          initialPlayerName={playerInfo.name}
+          initialPairId={playerInfo.pairId}
+        />
+      )}
+    </>
   );
 };
