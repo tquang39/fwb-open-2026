@@ -6,6 +6,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase_RTDB-11-FFCA28?logo=firebase&logoColor=black)
 ![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
 > **Đập nhau cuối năm** · Chủ Nhật, `20.12.2026` · **2 sân (`Sân 7` & `Sân 8`)** · 2 tiếng · **15 VĐV / 8 cặp Đôi Nam Nữ** · **17 trận / 9 lượt** · **16 huy chương** (2 Vàng · 2 Bạc · 12 Đồng).
 
@@ -28,6 +29,7 @@
 7. [Scripts & Kiểm thử](#7-scripts--kiểm-thử)
 8. [Triển khai & Bảo mật sau giải](#8-triển-khai--bảo-mật-sau-giải)
 9. [Tác giả](#9-tác-giả)
+10. [Giấy phép (License)](#10-giấy-phép-license)
 
 ---
 
@@ -205,3 +207,9 @@ cp .env.example .env
 - **Quang Tùng** ([`@tquang39`](https://github.com/tquang39)) — Chủ giải & Phát triển ứng dụng
 
 > Dự án nội bộ, phi thương mại được xây dựng riêng cho giải **FWB OPEN 2026 — Friends With Badminton**.
+
+---
+
+## 10. Giấy phép (License)
+
+Dự án được phát hành theo giấy phép **MIT** — xem chi tiết tại file [`LICENSE`](./LICENSE).
