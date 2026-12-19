@@ -88,7 +88,7 @@ export const GroupDrawModal: React.FC<GroupDrawModalProps> = ({ open, onClose, o
     .map((item, idx) => ({ item, idx }))
     .filter(({ item }) => item.group === 'B');
 
-  const isValidCount = groupA.length === 4 && groupB.length === 3;
+  const isValidCount = groupA.length === 4 && groupB.length === 4;
 
   const captureFlipState = () => {
     if (listContainerRef.current && !prefersReducedMotion()) {
@@ -112,12 +112,34 @@ export const GroupDrawModal: React.FC<GroupDrawModalProps> = ({ open, onClose, o
 
   const handleRandomDraw = () => {
     captureFlipState();
-    const shuffled = [...items];
-    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const isSharedPlayerItem = (it: DraftPairItem) =>
+      items.some(
+        (other) =>
+          other !== it &&
+          it.players.some((name) => other.players.includes(name))
+      );
+    const sharedItems = items.filter(isSharedPlayerItem);
+    const regularItems = items.filter((it) => !isSharedPlayerItem(it));
+
+    for (let i = regularItems.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      [regularItems[i], regularItems[j]] = [regularItems[j], regularItems[i]];
     }
-    const next = shuffled.map((it, idx) => ({
+
+    if (sharedItems.length === 2) {
+      const nextA = regularItems.slice(0, 4).map((it) => ({ ...it, group: 'A' as GroupId }));
+      const bSingles = regularItems.slice(4, 6).map((it) => ({ ...it, group: 'B' as GroupId }));
+      const nextB: DraftPairItem[] = [
+        bSingles[0],
+        { ...sharedItems[0], group: 'B' },
+        bSingles[1],
+        { ...sharedItems[1], group: 'B' },
+      ];
+      setItems([...nextA, ...nextB]);
+      return;
+    }
+
+    const next = regularItems.map((it, idx) => ({
       ...it,
       group: (idx < 4 ? 'A' : 'B') as GroupId,
     }));
@@ -256,7 +278,7 @@ export const GroupDrawModal: React.FC<GroupDrawModalProps> = ({ open, onClose, o
       open={open}
       onClose={onClose}
       title="Bốc thăm & Chia bảng Chủ Nhật"
-      subtitle="Chọn đúng 4 cặp Bảng A (A1–A4) và 3 cặp Bảng B (B1–B3)"
+      subtitle="4 cặp Bảng A (A1–A4) và 4 cặp Bảng B (B1–B4 · 2 cặp chung VĐV ở B2 & B4)"
     >
       {!unlocked ? (
         <form
@@ -303,11 +325,11 @@ export const GroupDrawModal: React.FC<GroupDrawModalProps> = ({ open, onClose, o
             className="w-full min-h-[44px] mb-3.5 py-2.5 px-3 rounded-control bg-surface-tint hover:bg-border text-ink text-[13px] font-extrabold inline-flex items-center justify-center gap-2 transition-colors"
           >
             <Dices className="w-4 h-4" />
-            Bốc thăm ngẫu nhiên (4 A · 3 B)
+            Bốc thăm ngẫu nhiên (4 A · 4 B)
           </button>
 
           {renderGroupSection('Bảng A (4 cặp · Nhất & Nhì vào BK)', 4, 'A', groupA)}
-          {renderGroupSection('Bảng B (3 cặp · Nhất & Nhì vào BK)', 3, 'B', groupB)}
+          {renderGroupSection('Bảng B (4 cặp · 2 cặp chung VĐV ở B2 & B4)', 4, 'B', groupB)}
 
           {errorMsg && (
             <div

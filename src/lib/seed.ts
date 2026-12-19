@@ -4,9 +4,23 @@ export const DEFAULT_REFEREE_POOL: string[] = [
   'Hiếu',
   'Thắng',
   'Tùng',
+  'Tuấn Anh',
   'Đức',
-  'Lưu',
   'Long',
+];
+
+const ALL_GROUP_MATCH_IDS = [
+  'm1',
+  'm2',
+  'm3',
+  'm4',
+  'm5',
+  'm6',
+  'm7',
+  'm8',
+  'm9',
+  'm10',
+  'm11',
 ];
 
 export const SEED_DATA: TournamentDB = {
@@ -33,7 +47,7 @@ export const SEED_DATA: TournamentDB = {
       screenState: 'handoff',
       activeRefName: 'Đức',
       assistantRefName: null,
-      queue: ['m1', 'm3', 'm5', 'm7', 'm9', 'm10', 'm11', 'm14'],
+      queue: ['m1', 'm3', 'm5', 'm7', 'm9', 'm12', 'm14', 'm16'],
       waitBypassedMatchId: null,
     },
     '2': {
@@ -43,9 +57,9 @@ export const SEED_DATA: TournamentDB = {
       activeDeviceLabel: null,
       currentMatchId: 'm2',
       screenState: 'handoff',
-      activeRefName: 'Lưu',
+      activeRefName: 'Long',
       assistantRefName: null,
-      queue: ['m2', 'm4', 'm6', 'm8', 'm12', 'm13', 'm15'],
+      queue: ['m2', 'm4', 'm6', 'm8', 'm10', 'm11', 'm13', 'm15', 'm17'],
       waitBypassedMatchId: null,
     },
   },
@@ -57,6 +71,7 @@ export const SEED_DATA: TournamentDB = {
     B1: { id: 'B1', group: 'B', players: ['Hoài', 'Đức'] },
     B2: { id: 'B2', group: 'B', players: ['Bình', 'Lưu'] },
     B3: { id: 'B3', group: 'B', players: ['Huyền', 'Long'] },
+    B4: { id: 'B4', group: 'B', players: ['Ny Lưu', 'Lưu'] },
   },
   matches: {
     // Lượt 1 (00:06 - 00:18)
@@ -95,8 +110,8 @@ export const SEED_DATA: TournamentDB = {
       offsetEndMin: 18,
       pairASource: 'A3',
       pairBSource: 'A4',
-      refPairSource: 'B2',
-      defaultMainRef: 'Lưu',
+      refPairSource: 'B3',
+      defaultMainRef: 'Long',
       defaultAssistantRef: null,
       actualMainRef: null,
       actualAssistantRef: null,
@@ -147,8 +162,8 @@ export const SEED_DATA: TournamentDB = {
       offsetEndMin: 30,
       pairASource: 'B1',
       pairBSource: 'B2',
-      refPairSource: 'B3',
-      defaultMainRef: 'Long',
+      refPairSource: 'A4',
+      defaultMainRef: 'Tuấn Anh',
       defaultAssistantRef: null,
       actualMainRef: null,
       actualAssistantRef: null,
@@ -197,8 +212,8 @@ export const SEED_DATA: TournamentDB = {
       label: 'Bảng B · Trận 2',
       offsetStartMin: 30,
       offsetEndMin: 42,
-      pairASource: 'B2',
-      pairBSource: 'B3',
+      pairASource: 'B3',
+      pairBSource: 'B4',
       refPairSource: 'A3',
       defaultMainRef: 'Tùng',
       defaultAssistantRef: null,
@@ -226,8 +241,8 @@ export const SEED_DATA: TournamentDB = {
       offsetEndMin: 54,
       pairASource: 'A1',
       pairBSource: 'A4',
-      refPairSource: 'B2',
-      defaultMainRef: 'Lưu',
+      refPairSource: 'A2',
+      defaultMainRef: 'Thắng',
       defaultAssistantRef: null,
       actualMainRef: null,
       actualAssistantRef: null,
@@ -251,8 +266,8 @@ export const SEED_DATA: TournamentDB = {
       offsetEndMin: 54,
       pairASource: 'B1',
       pairBSource: 'B3',
-      refPairSource: 'A2',
-      defaultMainRef: 'Thắng',
+      refPairSource: 'A3',
+      defaultMainRef: 'Tùng',
       defaultAssistantRef: null,
       actualMainRef: null,
       actualAssistantRef: null,
@@ -267,7 +282,7 @@ export const SEED_DATA: TournamentDB = {
       winnerSide: null,
     },
 
-    // Lượt 5 (00:54 - 01:06) — Sân 2 nghỉ chốt bảng
+    // Lượt 5 (00:54 - 01:06)
     m9: {
       id: 'm9',
       round: 5,
@@ -278,7 +293,7 @@ export const SEED_DATA: TournamentDB = {
       offsetEndMin: 66,
       pairASource: 'A2',
       pairBSource: 'A3',
-      refPairSource: 'A4',
+      refPairSource: 'A1',
       defaultMainRef: 'Hiếu',
       defaultAssistantRef: null,
       actualMainRef: null,
@@ -293,70 +308,72 @@ export const SEED_DATA: TournamentDB = {
       currentSetIndex: 0,
       winnerSide: null,
     },
-
-    // Lượt 6 (01:06 - 01:19) — BK1 & Phân Hạng 5-6-7
     m10: {
       id: 'm10',
+      round: 5,
+      court: 2,
+      stage: 'group_b',
+      label: 'Bảng B · Trận 4',
+      offsetStartMin: 54,
+      offsetEndMin: 66,
+      pairASource: 'B1',
+      pairBSource: 'B4',
+      refPairSource: 'A4',
+      defaultMainRef: 'Tuấn Anh',
+      defaultAssistantRef: null,
+      actualMainRef: null,
+      actualAssistantRef: null,
+      bestOf: 1,
+      target: 21,
+      cap: null,
+      switchAt: 11,
+      status: 'upcoming',
+      courtFlipped: false,
+      sets: [{ a: 0, b: 0, pointHistory: [], initialServe: null }],
+      currentSetIndex: 0,
+      winnerSide: null,
+    },
+
+    // Lượt 6 (01:06 - 01:18) — Sân 7 trống (Bảng A xong từ L5)
+    m11: {
+      id: 'm11',
       round: 6,
+      court: 2,
+      stage: 'group_b',
+      label: 'Bảng B · Trận 5',
+      offsetStartMin: 66,
+      offsetEndMin: 78,
+      pairASource: 'B3',
+      pairBSource: 'B2',
+      refPairSource: 'B1',
+      defaultMainRef: 'Đức',
+      defaultAssistantRef: null,
+      actualMainRef: null,
+      actualAssistantRef: null,
+      bestOf: 1,
+      target: 21,
+      cap: null,
+      switchAt: 11,
+      status: 'upcoming',
+      courtFlipped: false,
+      sets: [{ a: 0, b: 0, pointHistory: [], initialServe: null }],
+      currentSetIndex: 0,
+      winnerSide: null,
+    },
+
+    // Lượt 7 (01:18 - 01:31) — Bán kết
+    m12: {
+      id: 'm12',
+      round: 7,
       court: 1,
       stage: 'semi_1',
       label: 'Bán kết 1 (Nhất A vs Nhì B)',
-      offsetStartMin: 66,
-      offsetEndMin: 79,
+      offsetStartMin: 78,
+      offsetEndMin: 91,
       pairASource: 'rank:A:1',
       pairBSource: 'rank:B:2',
       refPairSource: 'rank:A:3',
-      dependsOn: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
-      actualMainRef: null,
-      actualAssistantRef: null,
-      bestOf: 1,
-      target: 21,
-      cap: null,
-      switchAt: 11,
-      status: 'upcoming',
-      courtFlipped: false,
-      sets: [{ a: 0, b: 0, pointHistory: [], initialServe: null }],
-      currentSetIndex: 0,
-      winnerSide: null,
-    },
-    m12: {
-      id: 'm12',
-      round: 6,
-      court: 2,
-      stage: 'play_in_567',
-      label: 'Trận Phân Hạng (4 A vs 3 B)',
-      offsetStartMin: 66,
-      offsetEndMin: 79,
-      pairASource: 'rank:A:4',
-      pairBSource: 'rank:B:3',
-      refPairSource: 'rank:B:1',
-      dependsOn: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
-      actualMainRef: null,
-      actualAssistantRef: null,
-      bestOf: 1,
-      target: 21,
-      cap: null,
-      switchAt: 11,
-      status: 'upcoming',
-      courtFlipped: false,
-      sets: [{ a: 0, b: 0, pointHistory: [], initialServe: null }],
-      currentSetIndex: 0,
-      winnerSide: null,
-    },
-
-    // Lượt 7 (01:19 - 01:32) — BK2 & Tranh Hạng 5
-    m11: {
-      id: 'm11',
-      round: 7,
-      court: 1,
-      stage: 'semi_2',
-      label: 'Bán kết 2 (Nhất B vs Nhì A)',
-      offsetStartMin: 79,
-      offsetEndMin: 92,
-      pairASource: 'rank:B:1',
-      pairBSource: 'rank:A:2',
-      refPairSource: 'loser:m12',
-      dependsOn: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'],
+      dependsOn: [...ALL_GROUP_MATCH_IDS],
       actualMainRef: null,
       actualAssistantRef: null,
       bestOf: 1,
@@ -373,14 +390,14 @@ export const SEED_DATA: TournamentDB = {
       id: 'm13',
       round: 7,
       court: 2,
-      stage: 'placement_56',
-      label: 'Tranh Hạng 5 (3 A vs Thắng PH)',
-      offsetStartMin: 79,
-      offsetEndMin: 92,
-      pairASource: 'rank:A:3',
-      pairBSource: 'winner:m12',
-      refPairSource: 'loser:m10',
-      dependsOn: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm12'],
+      stage: 'semi_2',
+      label: 'Bán kết 2 (Nhất B vs Nhì A)',
+      offsetStartMin: 78,
+      offsetEndMin: 91,
+      pairASource: 'rank:B:1',
+      pairBSource: 'rank:A:2',
+      refPairSource: 'rank:B:3',
+      dependsOn: [...ALL_GROUP_MATCH_IDS],
       actualMainRef: null,
       actualAssistantRef: null,
       bestOf: 1,
@@ -394,19 +411,19 @@ export const SEED_DATA: TournamentDB = {
       winnerSide: null,
     },
 
-    // Lượt 8 (01:32 - 01:52) — Chung kết & Tranh Hạng 3
+    // Lượt 8 (01:31 - 01:43) — Phân Hạng 5–8
     m14: {
       id: 'm14',
       round: 8,
       court: 1,
-      stage: 'final',
-      label: 'Chung kết FWB Open 2026',
-      offsetStartMin: 92,
-      offsetEndMin: 112,
-      pairASource: 'winner:m10',
-      pairBSource: 'winner:m11',
-      refPairSource: 'winner:m13',
-      dependsOn: ['m10', 'm11', 'm13'],
+      stage: 'placement_56',
+      label: 'Tranh Hạng 5–6 (3 A vs 3 B)',
+      offsetStartMin: 91,
+      offsetEndMin: 103,
+      pairASource: 'rank:A:3',
+      pairBSource: 'rank:B:3',
+      refPairSource: 'rank:A:1',
+      dependsOn: [...ALL_GROUP_MATCH_IDS],
       actualMainRef: null,
       actualAssistantRef: null,
       bestOf: 1,
@@ -423,14 +440,64 @@ export const SEED_DATA: TournamentDB = {
       id: 'm15',
       round: 8,
       court: 2,
+      stage: 'placement_78',
+      label: 'Tranh Hạng 7–8 (4 A vs 4 B)',
+      offsetStartMin: 91,
+      offsetEndMin: 103,
+      pairASource: 'rank:A:4',
+      pairBSource: 'rank:B:4',
+      refPairSource: 'rank:B:1',
+      dependsOn: [...ALL_GROUP_MATCH_IDS],
+      actualMainRef: null,
+      actualAssistantRef: null,
+      bestOf: 1,
+      target: 21,
+      cap: null,
+      switchAt: 11,
+      status: 'upcoming',
+      courtFlipped: false,
+      sets: [{ a: 0, b: 0, pointHistory: [], initialServe: null }],
+      currentSetIndex: 0,
+      winnerSide: null,
+    },
+
+    // Lượt 9 (01:43 - 01:58) — Chung kết & Tranh Hạng 3–4
+    m16: {
+      id: 'm16',
+      round: 9,
+      court: 1,
+      stage: 'final',
+      label: 'Chung kết FWB Open 2026',
+      offsetStartMin: 103,
+      offsetEndMin: 118,
+      pairASource: 'winner:m12',
+      pairBSource: 'winner:m13',
+      refPairSource: 'winner:m14',
+      dependsOn: ['m12', 'm13'],
+      actualMainRef: null,
+      actualAssistantRef: null,
+      bestOf: 1,
+      target: 21,
+      cap: null,
+      switchAt: 11,
+      status: 'upcoming',
+      courtFlipped: false,
+      sets: [{ a: 0, b: 0, pointHistory: [], initialServe: null }],
+      currentSetIndex: 0,
+      winnerSide: null,
+    },
+    m17: {
+      id: 'm17',
+      round: 9,
+      court: 2,
       stage: 'placement_34',
       label: 'Tranh Hạng 3–4',
-      offsetStartMin: 92,
-      offsetEndMin: 112,
-      pairASource: 'loser:m10',
-      pairBSource: 'loser:m11',
-      refPairSource: 'loser:m13',
-      dependsOn: ['m10', 'm11', 'm13'],
+      offsetStartMin: 103,
+      offsetEndMin: 118,
+      pairASource: 'loser:m12',
+      pairBSource: 'loser:m13',
+      refPairSource: 'loser:m14',
+      dependsOn: ['m12', 'm13'],
       actualMainRef: null,
       actualAssistantRef: null,
       bestOf: 1,
@@ -451,7 +518,7 @@ export function createFreshSeedData(): TournamentDB {
 }
 
 export interface MedalTier {
-  rank: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  rank: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   medal: 'Vàng' | 'Bạc' | 'Đồng';
   count: 2;
   title: string;
@@ -459,29 +526,58 @@ export interface MedalTier {
 }
 
 export const MEDAL_STRUCTURE: MedalTier[] = [
-  { rank: 1, medal: 'Vàng', count: 2, title: 'Vô Địch FWB Open 2026', resultLabel: 'Thắng Chung kết (m14)' },
-  { rank: 2, medal: 'Bạc', count: 2, title: 'Á Quân', resultLabel: 'Thua Chung kết (m14)' },
-  { rank: 3, medal: 'Đồng', count: 2, title: 'Hạng Ba', resultLabel: 'Thắng Tranh Hạng 3 (m15)' },
-  { rank: 4, medal: 'Đồng', count: 2, title: 'Cặp Đôi Cống Hiến', resultLabel: 'Thua Tranh Hạng 3 (m15)' },
-  { rank: 5, medal: 'Đồng', count: 2, title: 'Vô Địch Cúp Phong Cách (Hạng 5)', resultLabel: 'Thắng Tranh Hạng 5 (m13)' },
-  { rank: 6, medal: 'Đồng', count: 2, title: 'Cặp Đôi Bền Bỉ (Hạng 6)', resultLabel: 'Thua Tranh Hạng 5 (m13)' },
-  { rank: 7, medal: 'Đồng', count: 2, title: 'Cặp Đôi Đốt Calo (Hạng 7)', resultLabel: 'Thua Trận Phân Hạng (m12)' },
+  { rank: 1, medal: 'Vàng', count: 2, title: 'Vô Địch FWB Open 2026', resultLabel: 'Thắng Chung kết (m16)' },
+  { rank: 2, medal: 'Bạc', count: 2, title: 'Á Quân', resultLabel: 'Thua Chung kết (m16)' },
+  { rank: 3, medal: 'Đồng', count: 2, title: 'Hạng Ba', resultLabel: 'Thắng Tranh Hạng 3 (m17)' },
+  { rank: 4, medal: 'Đồng', count: 2, title: 'Cặp Đôi Cống Hiến', resultLabel: 'Thua Tranh Hạng 3 (m17)' },
+  { rank: 5, medal: 'Đồng', count: 2, title: 'Vô Địch Cúp Phong Cách (Hạng 5)', resultLabel: 'Thắng Tranh Hạng 5–6 (m14)' },
+  { rank: 6, medal: 'Đồng', count: 2, title: 'Cặp Đôi Bền Bỉ (Hạng 6)', resultLabel: 'Thua Tranh Hạng 5–6 (m14)' },
+  { rank: 7, medal: 'Đồng', count: 2, title: 'Cặp Đôi Nhiệt Huyết (Hạng 7)', resultLabel: 'Thắng Tranh Hạng 7–8 (m15)' },
+  { rank: 8, medal: 'Đồng', count: 2, title: 'Cặp Đôi Đốt Calo (Hạng 8)', resultLabel: 'Thua Tranh Hạng 7–8 (m15)' },
 ];
 
 export interface PlayerDirectoryEntry {
   name: string;
   pairId: string;
+  pairIds: string[];
   group: GroupId;
   partner: string;
+  partners: string[];
 }
 
 export function getPlayersFromPairs(pairs: Record<string, Pair>): PlayerDirectoryEntry[] {
-  return Object.values(pairs)
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .flatMap((pair) => [
-      { name: pair.players[0], pairId: pair.id, group: pair.group, partner: pair.players[1] },
-      { name: pair.players[1], pairId: pair.id, group: pair.group, partner: pair.players[0] },
-    ]);
+  const byName = new Map<string, PlayerDirectoryEntry>();
+  const sorted = Object.values(pairs).sort((a, b) => a.id.localeCompare(b.id));
+
+  for (const pair of sorted) {
+    const entries: Array<[string, string]> = [
+      [pair.players[0], pair.players[1]],
+      [pair.players[1], pair.players[0]],
+    ];
+    for (const [name, partner] of entries) {
+      const existing = byName.get(name);
+      if (existing) {
+        if (!existing.pairIds.includes(pair.id)) {
+          existing.pairIds.push(pair.id);
+        }
+        if (!existing.partners.includes(partner)) {
+          existing.partners.push(partner);
+        }
+        existing.partner = existing.partners.join(' & ');
+      } else {
+        byName.set(name, {
+          name,
+          pairId: pair.id,
+          pairIds: [pair.id],
+          group: pair.group,
+          partner,
+          partners: [partner],
+        });
+      }
+    }
+  }
+
+  return Array.from(byName.values());
 }
 
 export const ALL_PLAYERS: PlayerDirectoryEntry[] = getPlayersFromPairs(SEED_DATA.pairs);

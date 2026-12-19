@@ -1313,7 +1313,7 @@ function drawStats(
 
 function resolvePodiumDisplayPairs(db: TournamentDB): {
   isFullPodiumReady: boolean;
-  byRank: Record<1 | 2 | 3 | 4 | 5 | 6 | 7, Pair>;
+  byRank: Record<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, Pair>;
 } {
   const podium = computePodium(db);
   const allPairs = Object.values(db.pairs).sort((a, b) => a.id.localeCompare(b.id));
@@ -1324,7 +1324,7 @@ function resolvePodiumDisplayPairs(db: TournamentDB): {
   }
 
   const remaining = allPairs.filter((p) => !usedIds.has(p.id));
-  const byRank = {} as Record<1 | 2 | 3 | 4 | 5 | 6 | 7, Pair>;
+  const byRank = {} as Record<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, Pair>;
 
   for (const e of podium.entries) {
     if (e.pair) {
@@ -1458,7 +1458,7 @@ export async function renderStoryCardToCanvas(
     ctx.textAlign = 'center';
     ctx.fillStyle = '#CBD5E1';
     ctx.font = `800 22px ${FONT_SANS}`;
-    ctx.fillText('VINH DANH HẠNG 4 – 7', 540, 1280);
+    ctx.fillText('VINH DANH HẠNG 4 – 8', 540, 1272);
     ctx.restore();
 
     const honorColors: [string, string][] = [
@@ -1466,20 +1466,21 @@ export async function renderStoryCardToCanvas(
       ['#4338CA', '#0F766E'],
       ['#0F766E', '#1E40AF'],
       ['#047857', '#1D4ED8'],
+      ['#6D28D9', '#0F766E'],
     ];
 
-    ([4, 5, 6, 7] as const).forEach((rank, idx) => {
+    ([4, 5, 6, 7, 8] as const).forEach((rank, idx) => {
       const pair = byRank[rank];
       const tierInfo = MEDAL_STRUCTURE.find((t) => t.rank === rank)!;
       const [c1, c2] = honorColors[idx];
-      const ry = 1312 + idx * (116 + 18);
+      const ry = 1300 + idx * (96 + 14);
 
-      drawGlassCard(ctx, 76, ry, 928, 116, 24, {
+      drawGlassCard(ctx, 76, ry, 928, 96, 22, {
         borderColor: 'rgba(212, 175, 55, 0.34)',
       });
 
       // Left rank pill
-      roundRect(ctx, 98, ry + 34, 78, 48, 14);
+      roundRect(ctx, 98, ry + 26, 74, 44, 13);
       ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
       ctx.fill();
       ctx.strokeStyle = 'rgba(252, 211, 77, 0.35)';
@@ -1487,27 +1488,27 @@ export async function renderStoryCardToCanvas(
       ctx.stroke();
 
       ctx.fillStyle = '#FCD34D';
-      ctx.font = `900 32px ${FONT_DISPLAY}`;
+      ctx.font = `900 28px ${FONT_DISPLAY}`;
       ctx.textAlign = 'center';
-      ctx.fillText(`#${rank}`, 137, ry + 69);
+      ctx.fillText(`#${rank}`, 135, ry + 58);
 
       drawPlayerAvatar(
         ctx,
-        224,
-        ry + 58,
-        31,
+        220,
+        ry + 48,
+        27,
         pair.players[0],
         photos.get(pair.players[0]) ?? null,
         c1,
         c2,
         '#F59E0B',
-        3
+        2.5
       );
       drawPlayerAvatar(
         ctx,
-        266,
-        ry + 58,
-        31,
+        258,
+        ry + 48,
+        27,
         pair.players[1],
         photos.get(pair.players[1]) ?? null,
         c2,
@@ -1518,16 +1519,16 @@ export async function renderStoryCardToCanvas(
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = `900 28px ${FONT_SANS}`;
-      ctx.fillText(formatPairPlayers(pair), 324, ry + 54, 520);
+      ctx.font = `900 26px ${FONT_SANS}`;
+      ctx.fillText(formatPairPlayers(pair), 312, ry + 45, 540);
 
       ctx.fillStyle = '#B8CCE4';
-      ctx.font = `600 20px ${FONT_SANS}`;
+      ctx.font = `600 18px ${FONT_SANS}`;
       const shortTitle = tierInfo.title.replace(/\s*\(Hạng \d+\)/, '');
-      ctx.fillText(shortTitle, 324, ry + 86, 520);
+      ctx.fillText(shortTitle, 312, ry + 74, 540);
 
       // Right bronze medal chip
-      roundRect(ctx, 876, ry + 38, 104, 40, 20);
+      roundRect(ctx, 876, ry + 29, 104, 38, 19);
       ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
       ctx.fill();
       ctx.strokeStyle = 'rgba(252, 211, 77, 0.42)';
@@ -1535,9 +1536,9 @@ export async function renderStoryCardToCanvas(
       ctx.stroke();
 
       ctx.fillStyle = '#FCD34D';
-      ctx.font = `800 18px ${FONT_SANS}`;
+      ctx.font = `800 17px ${FONT_SANS}`;
       ctx.textAlign = 'center';
-      ctx.fillText('2 HCĐ', 928, ry + 64);
+      ctx.fillText('2 HCĐ', 928, ry + 54);
     });
 
     ctx.save();

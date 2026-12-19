@@ -117,7 +117,9 @@ export const PlayerIdentityModal: React.FC = () => {
                   selected ? 'text-ink-on-dark' : 'text-ink-muted'
                 }`}
               >
-                {p.pairId} · với {p.partner}
+                {p.pairIds.length > 1
+                  ? `${p.pairIds.join(' & ')} · với ${p.partner}`
+                  : `${p.pairId} · với ${p.partner}`}
               </div>
             </button>
           );

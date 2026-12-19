@@ -83,7 +83,7 @@ export const PodiumCard: React.FC = () => {
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-[11px] font-bold text-gold">
-                Vinh danh chung cuộc · 14 huy chương
+                Vinh danh chung cuộc · 8 thứ hạng
               </div>
               <h2 className="font-display text-[24px] font-extrabold leading-tight">
                 Bục Trao Giải FWB Open 2026
@@ -170,14 +170,14 @@ export const PodiumCard: React.FC = () => {
             <div className="min-w-0">
               <div className="text-[15px] font-extrabold text-ink">Bục trao giải</div>
               <div className="text-[12px] text-ink-muted truncate">
-                Trao 14 huy chương theo thứ hạng
+                Trao giải theo 8 thứ hạng chung cuộc
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="px-2.5 py-1.5 rounded-chip bg-gold-chip text-gold-ink text-[11px] font-extrabold">
-              7 cặp · 14 HC
+              8 cặp · 8 hạng
             </span>
             {expandedPreview ? (
               <ChevronUp className="w-4 h-4 text-gold-ink" />

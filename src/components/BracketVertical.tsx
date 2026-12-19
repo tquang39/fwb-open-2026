@@ -4,11 +4,11 @@ import type { Match, Side } from '../types/tournament';
 import { useTournament } from '../context/TournamentContext';
 import { getScoreCallout, replaySetState } from '../lib/badminton';
 import { gsap, prefersReducedMotion, useGSAP } from '../lib/motion';
-import { getPlayersFromPairs } from '../lib/seed';
 import { formatMatchTimeRange } from '../lib/time';
 import {
   areDependenciesMet,
   computeMatchRefPlan,
+  findPlayerPairIds,
   resolveMatchRules,
   resolvePair,
 } from '../lib/tournament';
@@ -79,29 +79,26 @@ export const BracketVertical: React.FC = () => {
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const myPairId = useMemo(
-    () =>
-      myPlayer
-        ? getPlayersFromPairs(db.pairs).find((p) => p.name === myPlayer)?.pairId ?? null
-        : null,
+  const myPairIds = useMemo(
+    () => new Set(myPlayer ? findPlayerPairIds(myPlayer, db.pairs) : []),
     [db.pairs, myPlayer]
   );
 
   const refPlan = useMemo(() => computeMatchRefPlan(db), [db]);
 
-  const m10 = db.matches.m10;
-  const m11 = db.matches.m11;
   const m12 = db.matches.m12;
   const m13 = db.matches.m13;
   const m14 = db.matches.m14;
   const m15 = db.matches.m15;
+  const m16 = db.matches.m16;
+  const m17 = db.matches.m17;
 
   const wonCount = useMemo(
     () =>
-      [m10, m11, m12, m13, m14, m15].filter(
+      [m12, m13, m14, m15, m16, m17].filter(
         (m) => m?.status === 'finished' && m.winnerSide
       ).length,
-    [m10, m11, m12, m13, m14, m15]
+    [m12, m13, m14, m15, m16, m17]
   );
 
   const prevWonCountRef = useRef<number>(wonCount);
@@ -154,33 +151,27 @@ export const BracketVertical: React.FC = () => {
         servingSide={getServingSide(match)}
         isFinal={opts?.isFinal}
         compact={opts?.compact}
-        myPairId={myPairId}
+        myPairIds={myPairIds}
         isMyRef={isMyRef}
         onSelect={setSelectedMatchId}
       />
     );
   };
 
-  const s10 = getConnectorState(m10);
-  const s11 = getConnectorState(m11);
-  const sSemiOut = getMergeOutletState(s10, s11);
-  const s14 = getConnectorState(m14);
-  const s15 = getConnectorState(m15);
   const s12 = getConnectorState(m12);
   const s13 = getConnectorState(m13);
+  const sSemiOut = getMergeOutletState(s12, s13);
+  const s16 = getConnectorState(m16);
+  const s17 = getConnectorState(m17);
 
-  const champion = resolvePair('winner:m14', db);
-  const runnerUp = resolvePair('loser:m14', db);
-  const thirdPlace = resolvePair('winner:m15', db);
-  const fourthPlace = resolvePair('loser:m15', db);
-  const rankA3 = resolvePair('rank:A:3', db);
-  const fifthPlace = resolvePair('winner:m13', db);
-  const sixthPlace = resolvePair('loser:m13', db);
-  const seventhPlace = resolvePair('loser:m12', db);
-
-  const sByeA3: ConnectorState = rankA3.pair ? 'won' : 'idle';
-  const sPlacementOut = getMergeOutletState(s12, sByeA3);
-  const isA3Mine = Boolean(myPairId && rankA3.pair?.id === myPairId);
+  const champion = resolvePair('winner:m16', db);
+  const runnerUp = resolvePair('loser:m16', db);
+  const thirdPlace = resolvePair('winner:m17', db);
+  const fourthPlace = resolvePair('loser:m17', db);
+  const fifthPlace = resolvePair('winner:m14', db);
+  const sixthPlace = resolvePair('loser:m14', db);
+  const seventhPlace = resolvePair('winner:m15', db);
+  const eighthPlace = resolvePair('loser:m15', db);
 
   // Selected match details for ModalSheet
   const selectedMatch = selectedMatchId ? db.matches[selectedMatchId] : null;
@@ -223,8 +214,8 @@ export const BracketVertical: React.FC = () => {
               Vòng Bán kết
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              {renderMatchBox(m10, 'BK1', { compact: true })}
-              {renderMatchBox(m11, 'BK2', { compact: true })}
+              {renderMatchBox(m12, 'BK1', { compact: true })}
+              {renderMatchBox(m13, 'BK2', { compact: true })}
             </div>
 
             {/* Y-Merge SVG */}
@@ -235,13 +226,13 @@ export const BracketVertical: React.FC = () => {
               aria-hidden="true"
             >
               {renderConnectorPaths([
-                { key: 'm10', d: 'M 50 0 V 18 H 100', state: s10 },
-                { key: 'm11', d: 'M 150 0 V 18 H 100', state: s11 },
+                { key: 'm12', d: 'M 50 0 V 18 H 100', state: s12 },
+                { key: 'm13', d: 'M 150 0 V 18 H 100', state: s13 },
                 { key: 'stem', d: 'M 100 18 V 36', state: sSemiOut },
               ])}
             </svg>
 
-            {renderMatchBox(m14, 'Chung kết · FWB Open 2026', { isFinal: true })}
+            {renderMatchBox(m16, 'Chung kết · FWB Open 2026', { isFinal: true })}
 
             <svg
               viewBox="0 0 200 24"
@@ -249,7 +240,7 @@ export const BracketVertical: React.FC = () => {
               className="w-full h-6 block"
               aria-hidden="true"
             >
-              {renderConnectorPaths([{ key: 'm14', d: 'M 100 0 V 24', state: s14 }])}
+              {renderConnectorPaths([{ key: 'm16', d: 'M 100 0 V 24', state: s16 }])}
             </svg>
 
             {/* Mobile Champion Summary Card */}
@@ -284,7 +275,7 @@ export const BracketVertical: React.FC = () => {
               <div className="text-[10.5px] font-extrabold uppercase tracking-[0.5px] text-ink-muted mb-1.5">
                 Tranh Hạng 3 · Thua BK1 gặp Thua BK2
               </div>
-              {renderMatchBox(m15, 'Tranh Hạng 3')}
+              {renderMatchBox(m17, 'Tranh Hạng 3')}
               <div className="mt-2 rounded-chip bg-surface-subtle border border-border-subtle px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
                 <span className="truncate text-ink">
                   Hạng 3:{' '}
@@ -309,8 +300,8 @@ export const BracketVertical: React.FC = () => {
 
             <div className="grid grid-cols-[1fr_44px_1fr_36px_190px] items-stretch">
               <div className="flex flex-col justify-between gap-4">
-                {renderMatchBox(m10, 'BK1')}
-                {renderMatchBox(m11, 'BK2')}
+                {renderMatchBox(m12, 'BK1')}
+                {renderMatchBox(m13, 'BK2')}
               </div>
 
               <svg
@@ -320,14 +311,14 @@ export const BracketVertical: React.FC = () => {
                 aria-hidden="true"
               >
                 {renderConnectorPaths([
-                  { key: 'm10', d: 'M 0 24 H 22 V 50', state: s10 },
-                  { key: 'm11', d: 'M 0 76 H 22 V 50', state: s11 },
+                  { key: 'm12', d: 'M 0 24 H 22 V 50', state: s12 },
+                  { key: 'm13', d: 'M 0 76 H 22 V 50', state: s13 },
                   { key: 'out', d: 'M 22 50 H 44', state: sSemiOut },
                 ])}
               </svg>
 
               <div className="flex items-center">
-                {renderMatchBox(m14, 'Chung kết', { isFinal: true })}
+                {renderMatchBox(m16, 'Chung kết', { isFinal: true })}
               </div>
 
               <svg
@@ -336,7 +327,7 @@ export const BracketVertical: React.FC = () => {
                 className="w-full h-full block"
                 aria-hidden="true"
               >
-                {renderConnectorPaths([{ key: 'm14', d: 'M 0 50 H 36', state: s14 }])}
+                {renderConnectorPaths([{ key: 'm16', d: 'M 0 50 H 36', state: s16 }])}
               </svg>
 
               <div className="flex items-center">
@@ -387,7 +378,7 @@ export const BracketVertical: React.FC = () => {
                 ])}
               </svg>
 
-              <div>{renderMatchBox(m15, 'Tranh Hạng 3')}</div>
+              <div>{renderMatchBox(m17, 'Tranh Hạng 3')}</div>
 
               <svg
                 viewBox="0 0 36 40"
@@ -395,7 +386,7 @@ export const BracketVertical: React.FC = () => {
                 className="w-full h-10 block"
                 aria-hidden="true"
               >
-                {renderConnectorPaths([{ key: 'm15', d: 'M 0 20 H 36', state: s15 }])}
+                {renderConnectorPaths([{ key: 'm17', d: 'M 0 20 H 36', state: s17 }])}
               </svg>
 
               <div className="rounded-control bg-surface-subtle border border-border p-2.5 text-[11.5px]">
@@ -418,168 +409,53 @@ export const BracketVertical: React.FC = () => {
         </div>
       </section>
 
-      {/* SECTION 2: PLACEMENT 5-6-7 STEPLADDER BRACKET TREE */}
+      {/* SECTION 2: PLACEMENT 5-8 PARALLEL MATCHES */}
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 px-0.5">
           <h2 className="font-display text-[22px] font-extrabold text-ink leading-none">
-            Nhánh Phân Hạng (Hạng 5–6–7)
+            Nhánh Phân Hạng (Hạng 5–8)
           </h2>
           <span className="text-[11px] font-bold text-ink-muted shrink-0">
             Đều nhận Huy chương Đồng
           </span>
         </div>
 
-        <div className="bg-surface border border-border rounded-card p-3.5 sm:p-4">
-          {/* MOBILE (< 640px): Top-Down Stepladder */}
-          <div className="sm:hidden">
-            <div className="grid grid-cols-2 gap-2.5 items-stretch">
-              <div className="flex flex-col gap-1.5">
-                {renderMatchBox(m12, 'Phân hạng', { compact: true })}
-                <div className="rounded-chip bg-surface-subtle border border-border-subtle px-2 py-1.5 text-[10.5px] text-ink-muted leading-tight">
-                  Thua → <strong className="text-ink">Hạng 7:</strong>{' '}
-                  {seventhPlace.pair ? seventhPlace.displayName : '2 HCĐ'}
-                </div>
-              </div>
-
-              <div
-                className={`rounded-control border border-dashed p-2.5 flex flex-col justify-center ${
-                  isA3Mine
-                    ? 'bg-gold-bg border-gold'
-                    : 'bg-surface-subtle border-border'
-                }`}
-              >
-                <span className="inline-flex self-start px-1.5 py-0.5 rounded bg-surface-tint text-ink-muted text-[9.5px] font-extrabold uppercase">
-                  Miễn vòng đầu
+        <div className="bg-surface border border-border rounded-card p-3.5 sm:p-4 flex flex-col gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              {renderMatchBox(m14, 'Tranh Hạng 5–6 (3 A vs 3 B)')}
+              <div className="rounded-chip bg-surface-subtle border border-border-subtle px-2.5 py-1.5 text-[11px] text-ink-muted flex items-center justify-between gap-2">
+                <span className="truncate">
+                  <strong className="text-ink">5.</strong>{' '}
+                  {fifthPlace.pair ? fifthPlace.displayName : 'Thắng trận'}
                 </span>
-                <div className="text-[11.5px] font-extrabold text-ink mt-1.5">
-                  Hạng 3 Bảng A
-                </div>
-                <div className="text-[11px] font-bold text-ink-muted leading-snug mt-0.5 break-words">
-                  {rankA3.pair ? rankA3.displayName : 'Chờ chốt Bảng A'}
-                </div>
-                {isA3Mine && (
-                  <span className="inline-flex self-start mt-1.5 px-1.5 py-0.5 rounded bg-navy-950 text-gold text-[9.5px] font-extrabold">
-                    Cặp của bạn
-                  </span>
-                )}
+                <span className="truncate">
+                  <strong className="text-ink">6.</strong>{' '}
+                  {sixthPlace.pair ? sixthPlace.displayName : 'Thua trận'}
+                </span>
               </div>
             </div>
 
-            <svg
-              viewBox="0 0 200 36"
-              preserveAspectRatio="none"
-              className="w-full h-8 block"
-              aria-hidden="true"
-            >
-              {renderConnectorPaths([
-                { key: 'm12', d: 'M 50 0 V 18 H 100', state: s12 },
-                { key: 'a3', d: 'M 150 0 V 18 H 100', state: sByeA3, dashed: !rankA3.pair },
-                { key: 'stem', d: 'M 100 18 V 36', state: sPlacementOut },
-              ])}
-            </svg>
-
-            {renderMatchBox(m13, 'Tranh Hạng 5')}
-
-            <div className="mt-2 rounded-chip bg-surface-subtle border border-border-subtle px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
-              <span className="truncate text-ink">
-                Hạng 5: <strong>{fifthPlace.pair ? fifthPlace.displayName : 'Thắng trận'}</strong>
-              </span>
-              <span className="truncate text-ink-muted">
-                Hạng 6: {sixthPlace.pair ? sixthPlace.displayName : 'Thua trận'}
-              </span>
+            <div className="flex flex-col gap-1.5">
+              {renderMatchBox(m15, 'Tranh Hạng 7–8 (4 A vs 4 B)')}
+              <div className="rounded-chip bg-surface-subtle border border-border-subtle px-2.5 py-1.5 text-[11px] text-ink-muted flex items-center justify-between gap-2">
+                <span className="truncate">
+                  <strong className="text-ink">7.</strong>{' '}
+                  {seventhPlace.pair ? seventhPlace.displayName : 'Thắng trận'}
+                </span>
+                <span className="truncate">
+                  <strong className="text-ink">8.</strong>{' '}
+                  {eighthPlace.pair ? eighthPlace.displayName : 'Thua trận'}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* DESKTOP / TABLET (>= 640px): Left-to-Right Stepladder */}
-          <div className="hidden sm:block">
-            <div className="grid grid-cols-[1fr_44px_1fr_36px_190px] items-center mb-2 text-[10.5px] font-extrabold uppercase tracking-[0.5px] text-ink-muted">
-              <span>Vòng Phân Hạng</span>
-              <span />
-              <span>Tranh Hạng 5</span>
-              <span />
-              <span>Thứ Hạng 5–6–7</span>
-            </div>
-
-            <div className="grid grid-cols-[1fr_44px_1fr_36px_190px] items-stretch">
-              <div className="flex flex-col justify-between gap-3.5">
-                <div>
-                  {renderMatchBox(m12, 'Phân hạng')}
-                  <div className="mt-1.5 text-[11px] text-ink-muted px-1">
-                    Đội thua nhận ngay <strong className="text-ink">Hạng 7 (2 HC Đồng)</strong>
-                  </div>
-                </div>
-
-                <div
-                  className={`rounded-control border border-dashed p-3 ${
-                    isA3Mine
-                      ? 'bg-gold-bg border-gold'
-                      : 'bg-surface-subtle border-border'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-extrabold uppercase text-ink-muted">
-                      Miễn vòng đầu · Chờ sẵn
-                    </span>
-                    {isA3Mine && (
-                      <span className="px-1.5 py-0.5 rounded bg-navy-950 text-gold text-[9.5px] font-extrabold">
-                        Bạn
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[12.5px] font-extrabold text-ink mt-1">
-                    Hạng 3 Bảng A
-                  </div>
-                  <div className="text-[11.5px] font-semibold text-ink-muted mt-0.5 truncate">
-                    {rankA3.pair ? rankA3.displayName : 'Chờ chốt kết quả Bảng A'}
-                  </div>
-                </div>
-              </div>
-
-              <svg
-                viewBox="0 0 44 100"
-                preserveAspectRatio="none"
-                className="w-full h-full block"
-                aria-hidden="true"
-              >
-                {renderConnectorPaths([
-                  { key: 'm12', d: 'M 0 23 H 22 V 50', state: s12 },
-                  { key: 'a3', d: 'M 0 77 H 22 V 50', state: sByeA3, dashed: !rankA3.pair },
-                  { key: 'out', d: 'M 22 50 H 44', state: sPlacementOut },
-                ])}
-              </svg>
-
-              <div className="flex items-center">{renderMatchBox(m13, 'Tranh Hạng 5')}</div>
-
-              <svg
-                viewBox="0 0 36 100"
-                preserveAspectRatio="none"
-                className="w-full h-full block"
-                aria-hidden="true"
-              >
-                {renderConnectorPaths([{ key: 'm13', d: 'M 0 50 H 36', state: s13 }])}
-              </svg>
-
-              <div className="flex items-center">
-                <div className="w-full rounded-control bg-surface-subtle border border-border p-3 text-[11.5px] flex flex-col gap-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] font-extrabold uppercase text-handoff-ink">
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                      <Award className="w-3.5 h-3.5 shrink-0" />
-                      Phân hạng 5–6–7
-                    </span>
-                    <span className="whitespace-nowrap shrink-0">2 HCĐ/cặp</span>
-                  </div>
-                  <div className="truncate font-bold text-ink">
-                    5. {fifthPlace.pair ? fifthPlace.displayName : 'Thắng Tranh Hạng 5'}
-                  </div>
-                  <div className="truncate text-ink-muted">
-                    6. {sixthPlace.pair ? sixthPlace.displayName : 'Thua Tranh Hạng 5'}
-                  </div>
-                  <div className="truncate text-ink-muted pt-1 border-t border-border-subtle">
-                    7. {seventhPlace.pair ? seventhPlace.displayName : 'Thua Phân hạng'}
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="rounded-chip bg-handoff-bg/45 border border-handoff/25 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-handoff-ink font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5 shrink-0" />
+              Lưu ý: nếu 2 cặp của Lưu cùng đứng hạng 3 &amp; 4 Bảng B, Sân 8 tự động chờ Sân 7 xong trận 5–6.
+            </span>
           </div>
         </div>
       </section>

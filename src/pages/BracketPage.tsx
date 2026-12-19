@@ -48,17 +48,17 @@ export const BracketPage: React.FC = () => {
         </div>
       )}
 
-      {/* Auto-surface Podium at top once m12-m15 finish */}
+      {/* Auto-surface Podium at top once m14-m17 finish */}
       {isFullPodiumReady && <PodiumCard />}
 
-      {/* Group A (4 pairs) & Group B (3 pairs) */}
+      {/* Group A (4 pairs) & Group B (4 pairs) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <StandingsTable group="A" />
         <StandingsTable group="B" />
       </div>
 
       <p className="text-[12px] text-ink-muted px-0.5 leading-relaxed">
-        <strong>Thể thức:</strong> Nhất &amp; Nhì mỗi bảng vào Bán kết. Hạng 4 A gặp Hạng 3 B tranh Phân hạng (thắng gặp Hạng 3 A tranh Hạng 5–6; thua nhận Hạng 7). <strong>Xếp hạng:</strong> Số trận thắng → Hiệu số → Tổng điểm ghi → Đối đầu.
+        <strong>Thể thức:</strong> Nhất &amp; Nhì mỗi bảng vào Bán kết. Hạng 3 A gặp Hạng 3 B tranh Hạng 5–6; Hạng 4 A gặp Hạng 4 B tranh Hạng 7–8. <strong>Xếp hạng Bảng B:</strong> % thắng → Hiệu số/trận → Điểm ghi/trận → Đối đầu (nếu 2 cặp của Lưu cùng Top 2, ưu tiên cặp hạng cao hơn vào BK).
       </p>
 
       {/* Vertical Playoff Bracket */}
@@ -71,7 +71,7 @@ export const BracketPage: React.FC = () => {
         open={openDraw}
         onClose={() => setOpenDraw(false)}
         onSaved={() => {
-          setDrawToast('Đã cập nhật chia bảng A (4 cặp) & Bảng B (3 cặp) và lịch thi đấu!');
+          setDrawToast('Đã cập nhật chia bảng A (4 cặp) & Bảng B (4 cặp) và lịch thi đấu!');
           setTimeout(() => setDrawToast(null), 3500);
         }}
       />
