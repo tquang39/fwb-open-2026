@@ -5,8 +5,6 @@ import { checkAlerts, getActiveStreak, getScoreCallout, replaySetState } from '.
 import { formatMatchTimeRange } from '../lib/time';
 import {
   areDependenciesMet,
-  computeRound5Court2Plan,
-  formatPairPlayers,
   resolveMatchRules,
   resolvePair,
   suggestNextRef,
@@ -230,30 +228,12 @@ export const LiveCourtCard: React.FC<{
             </span>
           </div>
 
-          {court.screenState === 'waiting' && depInfo && !depInfo.ready && (() => {
-            const round5Plan =
-              match.id === 'm12' && depInfo.blockingMatchIds.includes('m9')
-                ? computeRound5Court2Plan(db)
-                : null;
-            return (
-              <div className="mb-3 rounded-control bg-navy-800 border border-navy-600 p-3 text-[12px] text-ink-on-dark">
-                {round5Plan ? (
-                  <>
-                    <div>{round5Plan.reason}</div>
-                    {round5Plan.suggestedOpenPlayPairs.length >= 2 && (
-                      <div className="mt-1.5 text-gold font-bold">
-                        Gợi ý giao lưu (không tính điểm):{' '}
-                        {formatPairPlayers(round5Plan.suggestedOpenPlayPairs[0])} gặp{' '}
-                        {formatPairPlayers(round5Plan.suggestedOpenPlayPairs[1])}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  `Đang chờ hoàn thành: ${depInfo.blockingMatchIds.map((id) => db.matches[id]?.label ?? id).join(', ')}.`
-                )}
-              </div>
-            );
-          })()}
+          {court.screenState === 'waiting' && depInfo && !depInfo.ready && (
+            <div className="mb-3 rounded-control bg-navy-800 border border-navy-600 p-3 text-[12px] text-ink-on-dark">
+              Đang chờ hoàn thành:{' '}
+              {depInfo.blockingMatchIds.map((id) => db.matches[id]?.label ?? id).join(', ')}.
+            </div>
+          )}
 
           {replayed && (
             <div className="mb-3 rounded-control bg-live-mint text-live-ink px-3 py-2 flex items-center justify-between text-[12.5px] font-extrabold">

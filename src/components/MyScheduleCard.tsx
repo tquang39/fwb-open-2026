@@ -31,6 +31,7 @@ export const MyScheduleCard: React.FC = () => {
       courtName: string;
       time: string;
       opponent: string;
+      activePairId: string;
       isLive: boolean;
     };
     let nextRefMatch = null as null | {
@@ -48,20 +49,22 @@ export const MyScheduleCard: React.FC = () => {
 
       if (!nextPlayMatch) {
         const courtName = courtState.name;
-        if (resA.pair?.id === playerInfo.pairId) {
+        if (resA.pair && playerInfo.pairIds.includes(resA.pair.id)) {
           nextPlayMatch = {
             label: m.label,
             courtName,
             time,
             opponent: resB.displayName,
+            activePairId: resA.pair.id,
             isLive: m.status === 'in_progress',
           };
-        } else if (resB.pair?.id === playerInfo.pairId) {
+        } else if (resB.pair && playerInfo.pairIds.includes(resB.pair.id)) {
           nextPlayMatch = {
             label: m.label,
             courtName,
             time,
             opponent: resA.displayName,
+            activePairId: resB.pair.id,
             isLive: m.status === 'in_progress',
           };
         }
@@ -112,7 +115,7 @@ export const MyScheduleCard: React.FC = () => {
               <span className="text-[13.5px] font-extrabold text-ink">Của tôi</span>
               {playerInfo && (
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-navy-950 text-white">
-                  {playerInfo.name} · {playerInfo.pairId}
+                  {playerInfo.name} · {playerInfo.pairIds.join(' & ')}
                 </span>
               )}
             </div>
@@ -126,7 +129,11 @@ export const MyScheduleCard: React.FC = () => {
                 {summary?.nextPlayMatch ? (
                   <p className="truncate">
                     <span className="font-bold text-ink">
-                      {summary.nextPlayMatch.isLive ? 'Đang đánh' : 'Sắp đánh'}:
+                      {summary.nextPlayMatch.isLive ? 'Đang đánh' : 'Sắp đánh'}
+                      {playerInfo.pairIds.length > 1
+                        ? ` (${summary.nextPlayMatch.activePairId})`
+                        : ''}
+                      :
                     </span>{' '}
                     {summary.nextPlayMatch.courtName} ({summary.nextPlayMatch.time}) gặp{' '}
                     {summary.nextPlayMatch.opponent}

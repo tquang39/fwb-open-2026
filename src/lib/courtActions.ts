@@ -16,14 +16,11 @@ import { clearPendingMatchDraft, savePendingMatchDraft } from './device';
 import { db, isFirebaseConfigured } from './firebase';
 import { createFreshSeedData } from './seed';
 import {
-  applyRound5Court2Promotion,
   computeCourtTransitions,
   computeMatchRefPlan,
-  computeRound5Court2Plan,
+  doPairsSharePlayer,
   getMatchTotalPoints,
-  isCurrentRound5PromotionStillValid,
   resolveMatchRules,
-  revertRound5Court2PromotionOnDB,
 } from './tournament';
 
 const DEMO_STORAGE_KEY = 'fwb_demo_db_v2';
@@ -53,10 +50,11 @@ export function normalizeTournamentDB(raw: Partial<TournamentDB> | null | undefi
     return fresh;
   }
 
-  // Auto-upgrade legacy 6-pair / 11-match DB or old unbalanced group schedule if no matches have started yet
-  const isLegacySchema = !raw.pairs?.A4 || !raw.matches?.m15;
+  // Auto-upgrade legacy 6/7-pair DB or old unbalanced group schedule if no matches have started yet
+  const isLegacySchema = !raw.pairs?.B4 || !raw.matches?.m17;
   const isPreFixedRefSchema = !Array.isArray(raw.tournament.refereePool);
-  const isOldGroupSchedule = raw.matches.m2?.stage !== 'group_a';
+  const isOldGroupSchedule =
+    raw.matches.m2?.stage !== 'group_a' || raw.matches.m10?.stage !== 'group_b';
   const anyStarted = Object.values(raw.matches).some((m) => m && m.status !== 'upcoming');
   if ((isLegacySchema || isPreFixedRefSchema || isOldGroupSchedule) && !anyStarted) {
     return {
@@ -212,12 +210,14 @@ export async function ensureSeeded(): Promise<void> {
   const tournamentRef = ref(db, '/');
   await runTransaction(tournamentRef, (current) => {
     if (current && current.tournament && current.matches && current.courts) {
-      const isLegacySchema = !current.pairs?.A4 || !current.matches?.m15;
+      const isLegacySchema = !current.pairs?.B4 || !current.matches?.m17;
       const isPreFixedRefSchema = !Array.isArray(current.tournament.refereePool);
+      const isOldGroupSchedule =
+        current.matches.m2?.stage !== 'group_a' || current.matches.m10?.stage !== 'group_b';
       const anyStarted = Object.values(current.matches as Record<string, Match>).some(
         (m) => m && m.status !== 'upcoming'
       );
-      if ((isLegacySchema || isPreFixedRefSchema) && !anyStarted) {
+      if ((isLegacySchema || isPreFixedRefSchema || isOldGroupSchedule) && !anyStarted) {
         return normalizeTournamentDB(current as Partial<TournamentDB>);
       }
       return current;
@@ -553,44 +553,6 @@ async function applyTransitionUpdates(nextDb: TournamentDB): Promise<Record<stri
   return updates;
 }
 
-function collectRound5MutationUpdates(
-  current: TournamentDB,
-  promoted: ReturnType<typeof applyRound5Court2Promotion>
-): Record<string, unknown> {
-  if (!promoted.applied) return {};
-  const updates: Record<string, unknown> = {};
-
-  for (const mId of promoted.mutatedMatchIds) {
-    current.matches[mId] = promoted.db.matches[mId];
-    updates[`matches/${mId}`] = promoted.db.matches[mId];
-  }
-  if (promoted.mutatedQueues) {
-    current.courts['1'].queue = promoted.db.courts['1'].queue;
-    current.courts['2'].queue = promoted.db.courts['2'].queue;
-    updates['courts/1/queue'] = promoted.db.courts['1'].queue;
-    updates['courts/2/queue'] = promoted.db.courts['2'].queue;
-  }
-
-  return updates;
-}
-
-function maybeApplyRound5AutoPromotion(current: TournamentDB): Record<string, unknown> {
-  const plan = computeRound5Court2Plan(current);
-  if (!plan.candidateMatchId) return {};
-  const promoted = applyRound5Court2Promotion(current, plan.candidateMatchId);
-  return collectRound5MutationUpdates(current, promoted);
-}
-
-function syncRound5Promotion(current: TournamentDB): Record<string, unknown> {
-  let updates: Record<string, unknown> = {};
-  if (!isCurrentRound5PromotionStillValid(current)) {
-    const reverted = revertRound5Court2PromotionOnDB(current);
-    updates = { ...updates, ...collectRound5MutationUpdates(current, reverted) };
-  }
-  const promotedUpdates = maybeApplyRound5AutoPromotion(current);
-  return { ...updates, ...promotedUpdates };
-}
-
 export async function finishMatch(
   courtId: CourtId,
   matchId: string,
@@ -624,7 +586,6 @@ export async function finishMatch(
   current.matches[matchId] = finishedMatch;
   clearPendingMatchDraft(matchId);
 
-  const promotionUpdates = syncRound5Promotion(current);
   const transitionUpdates = await applyTransitionUpdates(current);
 
   if (!isFirebaseConfigured || !db) {
@@ -634,7 +595,6 @@ export async function finishMatch(
 
   await update(ref(db), {
     [`matches/${matchId}`]: finishedMatch,
-    ...promotionUpdates,
     ...transitionUpdates,
   });
 }
@@ -720,7 +680,6 @@ export async function setManualGroupOrder(
 ): Promise<void> {
   const current = await readCurrentDB();
   current.tournament.manualGroupOrder[group] = order;
-  const promotionUpdates = syncRound5Promotion(current);
   const transitionUpdates = await applyTransitionUpdates(current);
 
   if (!isFirebaseConfigured || !db) {
@@ -730,21 +689,36 @@ export async function setManualGroupOrder(
 
   await update(ref(db), {
     [`tournament/manualGroupOrder/${group}`]: order,
-    ...promotionUpdates,
     ...transitionUpdates,
   });
 }
 
 /**
- * Updates pairs for Sunday live group draw (4 pairs in A1..A4, 3 pairs in B1..B3),
- * refreshes group-stage default refs and handoff court refs without wiping match structure.
+ * Updates pairs for Sunday live group draw (4 pairs in A1..A4, 4 pairs in B1..B4).
+ * Any two pairs sharing a player MUST be placed in B2 and B4 so the skipped B2 vs B4
+ * match prevents self-play and avoids 3 consecutive matches.
  */
 export async function applyGroupDraw(nextPairs: Record<string, Pair>): Promise<void> {
   const current = await readCurrentDB();
-  const requiredKeys = ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3'];
+  const requiredKeys = ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'B4'];
   const valid = requiredKeys.every((k) => Boolean(nextPairs[k]));
   if (!valid) {
-    throw new Error('Cần đủ 4 cặp Bảng A (A1–A4) và 3 cặp Bảng B (B1–B3).');
+    throw new Error('Cần đủ 4 cặp Bảng A (A1–A4) và 4 cặp Bảng B (B1–B4).');
+  }
+
+  // Enforce that any two pairs sharing a player occupy B2 and B4
+  const list = requiredKeys.map((k) => nextPairs[k]);
+  for (let i = 0; i < list.length; i += 1) {
+    for (let j = i + 1; j < list.length; j += 1) {
+      if (doPairsSharePlayer(list[i], list[j])) {
+        const ids = [list[i].id, list[j].id].sort().join(',');
+        if (ids !== 'B2,B4') {
+          throw new Error(
+            '2 cặp có chung VĐV (vd: Lưu) bắt buộc phải nằm ở vị trí B2 và B4 trong Bảng B để không tự gặp nhau và không đánh 3 trận liên tiếp.'
+          );
+        }
+      }
+    }
   }
 
   current.pairs = nextPairs;
@@ -836,7 +810,6 @@ export async function adminUpdateMatch(
   }
 
   current.matches[matchId] = updated;
-  const promotionUpdates = syncRound5Promotion(current);
   const transitionUpdates = await applyTransitionUpdates(current);
 
   if (!isFirebaseConfigured || !db) {
@@ -846,51 +819,8 @@ export async function adminUpdateMatch(
 
   await update(ref(db), {
     [`matches/${matchId}`]: updated,
-    ...promotionUpdates,
     ...transitionUpdates,
   });
-}
-
-export async function promoteMatchToRound5Court2(
-  matchId: 'm12' | 'm10'
-): Promise<boolean> {
-  const current = await readCurrentDB();
-  const promoted = applyRound5Court2Promotion(current, matchId);
-  if (!promoted.applied) return false;
-
-  const promotionUpdates = collectRound5MutationUpdates(current, promoted);
-  const transitionUpdates = await applyTransitionUpdates(current);
-
-  if (!isFirebaseConfigured || !db) {
-    writeDemoDB(current);
-    return true;
-  }
-
-  await update(ref(db), {
-    ...promotionUpdates,
-    ...transitionUpdates,
-  });
-  return true;
-}
-
-export async function revertRound5Court2Promotion(): Promise<boolean> {
-  const current = await readCurrentDB();
-  const reverted = revertRound5Court2PromotionOnDB(current);
-  if (!reverted.applied) return false;
-
-  const revertUpdates = collectRound5MutationUpdates(current, reverted);
-  const transitionUpdates = await applyTransitionUpdates(current);
-
-  if (!isFirebaseConfigured || !db) {
-    writeDemoDB(current);
-    return true;
-  }
-
-  await update(ref(db), {
-    ...revertUpdates,
-    ...transitionUpdates,
-  });
-  return true;
 }
 
 export async function resetTournament(): Promise<void> {

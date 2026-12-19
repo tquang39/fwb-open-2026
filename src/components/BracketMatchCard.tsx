@@ -13,7 +13,7 @@ export interface BracketMatchCardProps {
   servingSide: Side | null;
   isFinal?: boolean;
   compact?: boolean;
-  myPairId: string | null;
+  myPairIds: Set<string>;
   isMyRef: boolean;
   onSelect: (matchId: string) => void;
 }
@@ -27,7 +27,7 @@ export const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
   servingSide,
   isFinal = false,
   compact = false,
-  myPairId,
+  myPairIds,
   isMyRef,
   onSelect,
 }) => {
@@ -36,13 +36,14 @@ export const BracketMatchCard: React.FC<BracketMatchCardProps> = ({
   const currentSet = match.sets[match.currentSetIndex] ?? match.sets[0] ?? { a: 0, b: 0 };
 
   const isMyPlay =
-    Boolean(myPairId) && (resA.pair?.id === myPairId || resB.pair?.id === myPairId);
+    (Boolean(resA.pair) && myPairIds.has(resA.pair!.id)) ||
+    (Boolean(resB.pair) && myPairIds.has(resB.pair!.id));
 
   const renderTeamRow = (side: Side, res: ResolvedPairResult) => {
     const isWinner = isFinished && match.winnerSide === side;
     const isLoser = isFinished && match.winnerSide !== null && match.winnerSide !== side;
     const isServing = isLive && servingSide === side;
-    const isMine = Boolean(myPairId && res.pair?.id === myPairId);
+    const isMine = Boolean(res.pair && myPairIds.has(res.pair.id));
     const score = side === 'A' ? currentSet.a : currentSet.b;
 
     return (

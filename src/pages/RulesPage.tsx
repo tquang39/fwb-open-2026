@@ -24,7 +24,7 @@ export const RulesPage: React.FC = () => {
     (p) => refPool.includes(p.name) || (refCounts[p.name] ?? 0) > 0
   );
   const nonRefCount = Math.max(0, playersList.length - refPool.length);
-  const rounds = [1, 2, 3, 4, 5, 6, 7, 8];
+  const rounds = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
   const handleFooterSecretTap = () => {
     const now = Date.now();
@@ -138,14 +138,17 @@ export const RulesPage: React.FC = () => {
       {/* Format Summary */}
       <section className="bg-surface border border-border rounded-card p-3.5">
         <h2 className="font-display text-[20px] font-extrabold text-ink mb-2 leading-none">
-          Thể thức &amp; Luật tính điểm (15 trận · 8 lượt)
+          Thể thức &amp; Luật tính điểm (17 trận · 9 lượt)
         </h2>
         <ul className="text-[12.5px] text-ink-muted flex flex-col gap-1.5 leading-relaxed">
           <li>
-            • <strong className="text-ink">7 cặp (Bảng A 4 cặp · Bảng B 3 cặp):</strong> Vòng tròn 1 lượt (9 trận vòng bảng), sau đó chia nhánh Tranh Cúp (Top 1–4) và nhánh Phân hạng (Hạng 5–6–7). Ai cũng có huy chương!
+            • <strong className="text-ink">8 cặp (Bảng A 4 cặp · Bảng B 4 cặp · 15 VĐV):</strong> Lưu đánh 2 cặp ở Bảng B (<strong className="text-ink">B2 &amp; B4</strong>), bỏ trận B2 gặp B4 để tránh tự gặp nhau. Lượt 6 Sân 7 nghỉ hồi sức (Bảng A xong từ Lượt 5) nên L1–L5 kín sân 100% và không cặp nào đánh 3 lượt liên tiếp.
           </li>
           <li>
-            • <strong className="text-ink">Toàn bộ 15 trận (Vòng bảng, Bán kết, Phân hạng, Tranh 3–4 &amp; Chung kết):</strong> Đều đánh 1 ván chạm 21, cách 2 điểm để thắng và không giới hạn điểm tối đa (không đánh BO3).
+            • <strong className="text-ink">Xếp hạng Bảng B:</strong> Vì số trận không đều (2–3 trận/cặp), xếp theo <strong className="text-ink">% thắng → Hiệu số điểm TB/trận → Điểm ghi TB/trận → Đối đầu</strong>. Nếu cả 2 cặp của Lưu cùng lọt Top 2, ưu tiên cặp có hạng cao hơn vào Bán kết.
+          </li>
+          <li>
+            • <strong className="text-ink">Toàn bộ 17 trận (Vòng bảng, Bán kết, Phân hạng 5–8, Tranh 3–4 &amp; Chung kết):</strong> Đều đánh 1 ván chạm 21, cách 2 điểm để thắng và không giới hạn điểm tối đa.
           </li>
           <li>
             • <strong className="text-ink">Đổi bên sân:</strong> Khi có cặp đầu tiên chạm 11 điểm, hai đội đổi bên sân.
@@ -153,14 +156,14 @@ export const RulesPage: React.FC = () => {
         </ul>
       </section>
 
-      {/* 14 Medals Table */}
+      {/* 8-Rank Medals Table */}
       <section className="bg-surface border border-border rounded-card overflow-hidden">
         <div className="bg-gold-bg border-b border-gold-border px-3.5 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2 font-extrabold text-[14.5px] text-ink">
             <Award className="w-4 h-4 text-gold-ink" />
-            <span>Cơ cấu 14 huy chương</span>
+            <span>Cơ cấu giải thưởng (8 hạng)</span>
           </div>
-          <span className="text-[11px] font-extrabold text-gold-ink">2 Vàng · 2 Bạc · 10 Đồng</span>
+          <span className="text-[11px] font-extrabold text-gold-ink">2 Vàng · 2 Bạc · 12 Đồng</span>
         </div>
 
         <div className="divide-y divide-border-subtle">
@@ -191,11 +194,11 @@ export const RulesPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 8-Round Referee Assignment */}
+      {/* 9-Round Referee Assignment */}
       <section className="bg-surface border border-border rounded-card overflow-hidden">
         <div className="px-3.5 py-2.5 bg-surface-subtle border-b border-border">
           <h2 className="font-display text-[20px] font-extrabold text-ink leading-none">
-            Lịch phân công Tổ trọng tài (8 lượt)
+            Lịch phân công Tổ trọng tài (9 lượt)
           </h2>
           <p className="text-[11.5px] font-medium text-ink-muted mt-1 leading-snug">
             {refPool.length} trọng tài cố định: <strong className="text-ink">{refPool.join(', ')}</strong> · {nonRefCount} VĐV còn lại không phải bắt.
@@ -229,9 +232,9 @@ export const RulesPage: React.FC = () => {
                     </div>
                   );
                 })}
-                {r === 5 && ms.length < 2 && (
+                {r === 6 && ms.length < 2 && (
                   <div className="text-ink-muted text-[11.5px] italic mt-0.5">
-                    {db.courts['2'].name}: Tự động đẩy sớm Phân Hạng / BK1 nếu chốt hạng sớm sau Lượt 4; nếu Bảng A chưa ngã ngũ thì mở giao lưu tự do 12 phút.
+                    {db.courts['1'].name}: Nghỉ hồi sức Lượt 6 (Bảng A đã hoàn tất vòng bảng từ Lượt 5).
                   </div>
                 )}
               </div>

@@ -20,7 +20,7 @@ const POCKET_RULES = [
   },
   {
     title: '5. Luật chạm 21 & hòa điểm',
-    desc: 'Toàn bộ 15 trận (kể cả Bán kết & Chung kết) đều đánh 1 ván chạm 21, cách 2 điểm để thắng và không giới hạn điểm tối đa.',
+    desc: 'Toàn bộ 17 trận (kể cả Bán kết & Chung kết) đều đánh 1 ván chạm 21, cách 2 điểm để thắng và không giới hạn điểm tối đa.',
   },
 ];
 

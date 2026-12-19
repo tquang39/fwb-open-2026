@@ -226,7 +226,7 @@ export const AdminPage: React.FC = () => {
               Bốc thăm hôm Chủ Nhật
             </div>
             <div className="text-[15.5px] font-extrabold mt-0.5">
-              Chia lại Bảng A (4 cặp) &amp; Bảng B (3 cặp)
+              Chia lại Bảng A (4 cặp) &amp; Bảng B (4 cặp)
             </div>
           </div>
           <button
@@ -262,7 +262,7 @@ export const AdminPage: React.FC = () => {
                   </p>
                 </div>
                 <span className="shrink-0 px-2.5 py-1 rounded-full bg-surface-tint text-ink text-[11px] font-extrabold">
-                  {draftRefPool.length} người ({refValidation.distinctPairCount}/7 cặp)
+                  {draftRefPool.length} người ({refValidation.distinctPairCount}/{Object.keys(db.pairs).length} cặp)
                 </span>
               </div>
 
@@ -610,7 +610,7 @@ export const AdminPage: React.FC = () => {
           )}
         </section>
 
-        {/* 4. Collapsible Quick Match Editor (15 Matches) */}
+        {/* 4. Collapsible Quick Match Editor (17 Matches) */}
         <section className="bg-surface border border-border rounded-card overflow-hidden">
           <button
             type="button"
@@ -620,7 +620,7 @@ export const AdminPage: React.FC = () => {
           >
             <div>
               <h2 className="text-[15px] font-extrabold text-ink">
-                Can thiệp nhanh 15 trận đấu
+                Can thiệp nhanh 17 trận đấu
               </h2>
               <p className="text-[11.5px] text-ink-muted mt-0.5">
                 Chỉnh sửa điểm số, đổi cặp hoặc chốt thắng nhanh khi cần
@@ -826,7 +826,7 @@ export const AdminPage: React.FC = () => {
           ) : (
             <div className="bg-surface rounded-control p-3 flex flex-col gap-2.5">
               <label htmlFor="admin-reset-confirm" className="text-[12px] font-bold text-danger">
-                Xác nhận bước 2: Gõ chữ <code>XOA</code> để xóa toàn bộ điểm thử nghiệm và đưa 15 trận về 0–0:
+                Xác nhận bước 2: Gõ chữ <code>XOA</code> để xóa toàn bộ điểm thử nghiệm và đưa 17 trận về 0–0:
               </label>
               <input
                 id="admin-reset-confirm"
