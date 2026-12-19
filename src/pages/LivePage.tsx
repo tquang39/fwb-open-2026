@@ -1,16 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { GroupScheduleMatrix } from '../components/GroupScheduleMatrix';
 import { HandoffBanner } from '../components/HandoffBanner';
 import { LiveCourtCard } from '../components/LiveCourtCard';
-import { LiquidSurface } from '../components/liquid-glass';
+import type { CourtViewMode } from '../components/LiveCourtRadarStage';
+import { GlassTabs, LiquidSurface } from '../components/liquid-glass';
 import { MatchTimeline } from '../components/MatchTimeline';
 import { MyScheduleCard } from '../components/MyScheduleCard';
 import { PodiumReadyHomeCard } from '../components/PodiumReadyBanner';
 import { HeroCourtLinesSvg } from '../components/ShuttleIcon';
 import { useTournament } from '../context/TournamentContext';
 
+const COURT_VIEW_STORAGE_KEY = 'fwb_court_view_mode';
+
+function readStoredCourtViewMode(): CourtViewMode {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return '3d';
+    const raw = window.localStorage.getItem(COURT_VIEW_STORAGE_KEY);
+    return raw === 'radar' ? 'radar' : '3d';
+  } catch {
+    return '3d';
+  }
+}
+
+function writeStoredCourtViewMode(mode: CourtViewMode): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(COURT_VIEW_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export const LivePage: React.FC = () => {
   const { db } = useTournament();
+  const [courtViewMode, setCourtViewMode] = useState<CourtViewMode>(() =>
+    readStoredCourtViewMode()
+  );
+
+  const handleCourtViewModeChange = (mode: CourtViewMode) => {
+    setCourtViewMode(mode);
+    writeStoredCourtViewMode(mode);
+  };
 
   const liveCount = (['1', '2'] as const).filter(
     (id) => db.courts[id].screenState === 'in_progress'
@@ -52,25 +82,38 @@ export const LivePage: React.FC = () => {
 
       {/* Live Courts Section */}
       <section className="flex flex-col gap-2.5">
-        <div className="flex items-center justify-between px-0.5">
-          <h2 className="font-display text-[24px] font-extrabold text-ink leading-none">
-            Sân trực tiếp
-          </h2>
-          <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-live-ink">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`size-2 rounded-full ${
+              className={`size-2 rounded-full shrink-0 ${
                 liveCount > 0 ? 'bg-live animate-live-dot' : 'bg-handoff'
               }`}
+              title={
+                liveCount > 0 ? `${liveCount} sân đang đấu` : 'Đang chờ trọng tài'
+              }
             />
-            <span>
-              {liveCount > 0 ? `${liveCount} sân đang đấu` : 'Đang chờ trọng tài'}
-            </span>
+            <h2 className="font-display text-[24px] font-extrabold text-ink leading-none truncate">
+              Sân trực tiếp
+            </h2>
           </div>
+
+          <GlassTabs<CourtViewMode>
+            aria-label="Chế độ xem sân trực tiếp"
+            size="sm"
+            tone="light"
+            value={courtViewMode}
+            onValueChange={handleCourtViewModeChange}
+            highlightClassName="liquid-glass-pill-white"
+            options={[
+              { value: '3d', label: 'Sân 3D' },
+              { value: 'radar', label: 'Chiến thuật' },
+            ]}
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <LiveCourtCard courtId="1" />
-          <LiveCourtCard courtId="2" />
+          <LiveCourtCard courtId="1" viewMode={courtViewMode} />
+          <LiveCourtCard courtId="2" viewMode={courtViewMode} />
         </div>
       </section>
 

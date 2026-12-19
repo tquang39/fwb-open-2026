@@ -12,10 +12,14 @@ import {
   suggestNextRef,
 } from '../lib/tournament';
 import { LiveCourt3DStage } from './LiveCourt3DStage';
+import { LiveCourtRadarStage, type CourtViewMode } from './LiveCourtRadarStage';
 import { ModalSheet } from './ModalSheet';
 import { ShuttleIcon } from './ShuttleIcon';
 
-export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
+export const LiveCourtCard: React.FC<{
+  courtId: CourtId;
+  viewMode?: CourtViewMode;
+}> = ({ courtId, viewMode = '3d' }) => {
   const { db } = useTournament();
   const [openModal, setOpenModal] = useState(false);
 
@@ -134,25 +138,42 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
           {statusBadge()}
         </div>
 
-        {/* Center 3D Animated Stadium Court Stage */}
+        {/* Center Animated Court Stage (3D Perspective or Top-Down Radar) */}
         {match && leftPair && rightPair ? (
-          <LiveCourt3DStage
-            courtId={courtId}
-            screenState={court.screenState}
-            leftSide={leftSide}
-            rightSide={rightSide}
-            leftPair={leftPair}
-            rightPair={rightPair}
-            scoreLeft={scoreLeft}
-            scoreRight={scoreRight}
-            servingSide={replayed?.servingSide ?? null}
-            serverBox={replayed?.serverBox ?? null}
-            serverNameLeft={serverNameLeft}
-            serverNameRight={serverNameRight}
-            matchPointSide={alerts?.matchPointSide ?? null}
-            lastScoringSide={lastScoringSide}
-            pointTrigger={pointTrigger}
-          />
+          viewMode === 'radar' ? (
+            <LiveCourtRadarStage
+              courtId={courtId}
+              screenState={court.screenState}
+              leftSide={leftSide}
+              rightSide={rightSide}
+              leftPair={leftPair}
+              rightPair={rightPair}
+              scoreLeft={scoreLeft}
+              scoreRight={scoreRight}
+              replayed={replayed}
+              matchPointSide={alerts?.matchPointSide ?? null}
+              lastScoringSide={lastScoringSide}
+              pointTrigger={pointTrigger}
+            />
+          ) : (
+            <LiveCourt3DStage
+              courtId={courtId}
+              screenState={court.screenState}
+              leftSide={leftSide}
+              rightSide={rightSide}
+              leftPair={leftPair}
+              rightPair={rightPair}
+              scoreLeft={scoreLeft}
+              scoreRight={scoreRight}
+              servingSide={replayed?.servingSide ?? null}
+              serverBox={replayed?.serverBox ?? null}
+              serverNameLeft={serverNameLeft}
+              serverNameRight={serverNameRight}
+              matchPointSide={alerts?.matchPointSide ?? null}
+              lastScoringSide={lastScoringSide}
+              pointTrigger={pointTrigger}
+            />
+          )
         ) : (
           <div className="py-10 px-4 text-center text-[13px] text-ink-on-dark font-semibold">
             {court.name} đã hoàn thành tất cả trận đấu!
@@ -164,8 +185,24 @@ export const LiveCourtCard: React.FC<{ courtId: CourtId }> = ({ courtId }) => {
           <div className="px-3.5 py-2.5 border-t border-white/10 bg-navy-950/55 backdrop-blur-md flex items-center justify-between gap-2 text-[11.5px] text-ink-on-dark">
             <span className="truncate">
               Trọng tài: <strong className="text-white">{refDisplay}</strong>
-              {streak && streak.count >= 3 && court.screenState === 'in_progress' && (
-                <span className="text-gold font-bold"> · Chuỗi +{streak.count} điểm</span>
+              {viewMode === 'radar' &&
+              replayed &&
+              court.screenState === 'in_progress' ? (
+                <span className="text-gold font-bold">
+                  {' '}
+                  · Giao:{' '}
+                  {serverNameA ?? serverNameB ?? '—'} (
+                  {replayed.serverBox === 'right' ? 'Ô Phải' : 'Ô Trái'})
+                </span>
+              ) : (
+                streak &&
+                streak.count >= 3 &&
+                court.screenState === 'in_progress' && (
+                  <span className="text-gold font-bold">
+                    {' '}
+                    · Chuỗi +{streak.count} điểm
+                  </span>
+                )
               )}
             </span>
             <span className="shrink-0 text-[11px] font-semibold text-gold">Chi tiết ›</span>
