@@ -272,6 +272,9 @@ export const RulesPage: React.FC = () => {
         >
           FWB OPEN 2026 · Friends With Badminton · 20.12.2026
         </button>
+        <p className="text-[11px] font-medium text-ink-muted/80 mt-0.5">
+          Thiết kế &amp; phát triển bởi Quang Tùng
+        </p>
       </footer>
 
       <PocketRulesModal open={openPocketRules} onClose={() => setOpenPocketRules(false)} />

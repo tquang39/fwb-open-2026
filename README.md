@@ -27,6 +27,7 @@
 6. [Cài đặt & Chạy Local](#6-cài-đặt--chạy-local)
 7. [Scripts & Kiểm thử](#7-scripts--kiểm-thử)
 8. [Triển khai & Bảo mật sau giải](#8-triển-khai--bảo-mật-sau-giải)
+9. [Tác giả](#9-tác-giả)
 
 ---
 
@@ -196,3 +197,11 @@ cp .env.example .env
 - File [`vercel.json`](./vercel.json) đã cấu hình SPA rewrite cho toàn bộ route (bao gồm `/admin` và `/referee`).
 - Push lên GitHub hoặc chạy `vercel deploy --prod`, khai báo đủ 7 biến môi trường trong Vercel Project Settings.
 - Trước giờ vào sân, nên mở thử link production bằng **Tab Ẩn Danh** để chắc chắn không vướng màn hình `Vercel Authentication`.
+
+---
+
+## 9. Tác giả
+
+- **Quang Tùng** ([`@tquang39`](https://github.com/tquang39)) — Chủ giải & Phát triển ứng dụng
+
+> Dự án nội bộ, phi thương mại được xây dựng riêng cho giải **FWB OPEN 2026 — Friends With Badminton**.
